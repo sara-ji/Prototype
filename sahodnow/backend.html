@@ -447,6 +447,26 @@
       color: #ad6800; font-size: 13px; line-height: 1.55;
     }
     .jh-reuse-banner strong { color: #d48806; }
+    .contract-modal .modal { width: min(760px, 94vw); }
+    .contract-sheet {
+      background: #fff; border: 1px solid var(--border); padding: 28px 32px;
+      font-family: "Times New Roman", "Songti SC", serif; color: #222; line-height: 1.55;
+    }
+    .contract-sheet h3 {
+      text-align: center; font-size: 20px; letter-spacing: .04em; margin-bottom: 6px;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .contract-sheet .c-meta { text-align: right; font-size: 12px; color: #666; margin-bottom: 18px; }
+    .contract-sheet p { font-size: 13px; margin-bottom: 10px; }
+    .contract-sheet .c-block { margin: 14px 0; padding: 10px 12px; background: #fafafa; border: 1px solid #eee; }
+    .contract-sheet .c-block dt { font-size: 11px; color: #888; }
+    .contract-sheet .c-block dd { font-size: 13px; margin: 2px 0 8px; }
+    .fund-line-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .fund-line-tabs .tab { padding: 10px 18px; }
+    .pager-bar {
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+      margin-top: 12px; font-size: 12px; color: var(--text-muted);
+    }
     .listing-toolbar {
       display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px;
       margin-bottom: 12px; font-size: 13px;
@@ -518,6 +538,7 @@ const MENU = [
     id: 'biz', title: '业务相关', icon: 'biz', open: false,
     children: [
       { id: 'doc-config', title: '证件配置' },
+      { id: 'query-borrower', title: '查询借款人' },
       { id: 'whitelist', title: '添加白名单' }
     ]
   },
@@ -533,6 +554,19 @@ const MENU = [
       { id: 'fund-borrower', title: '用户查询' },
       { id: 'cs-cancel', title: '注销账号' },
       { id: 'cs-contact', title: '客服信息配置' }
+    ]
+  },
+  {
+    id: 'fund', title: '资金相关', icon: 'fund', open: false,
+    children: [
+      { id: 'fund-balance', title: '账户余额查询' },
+      { id: 'fund-recon-detail', title: '对账结果详情' },
+      { id: 'fund-recon-diff', title: '对账差异处理' },
+      { id: 'fund-list', title: '资金列表' },
+      { id: 'fund-disburse-cfg', title: '放款相关配置' },
+      { id: 'fund-repay-cfg', title: '还款相关配置' },
+      { id: 'fund-refund', title: '人工退款' },
+      { id: 'fund-adjust', title: '人工调账' }
     ]
   },
   {
@@ -885,7 +919,10 @@ const state = {
   certFocusItem: '',
   certVerdicts: {},
   certPayslipIncome: {},
-  listingStatusFilter: ''
+  listingStatusFilter: '',
+  borrowerFilter: { type: 'userId', value: '' },
+  borrowerSearched: false,
+  borrowerResults: null
 };
 
 function toast(msg) {
@@ -2689,6 +2726,232 @@ function renderWhitelist() {
     </div>`;
 }
 
+/** 查询借款人：仅展示放款成功标的；筛选项对齐 JH（无时间段） */
+const BORROWER_LISTINGS = [
+  {
+    userId: '25463187', listingId: '79177881',
+    loanAmount: 25000, repayAmount: 0, repayAmountCurrent: 0,
+    serviceFee: 15000, interest: 0,
+    borrowerName: 'Aislinn Mae Quinga Alonzo',
+    contractNo: 'JRVZHYXFKBM97',
+    executeDate: '22 of NOVEMBER 2026',
+    idType: 'Passport', idNumber: 'P6227374B',
+    comakerName: 'IRENE QUINGA PACLIBAR',
+    comakerIdType: 'UMID', comakerIdNumber: '011122093910'
+  },
+  {
+    userId: '25463187', listingId: '79178002',
+    loanAmount: 12000, repayAmount: 13800, repayAmountCurrent: 6900,
+    serviceFee: 2400, interest: 1800,
+    borrowerName: 'Aislinn Mae Quinga Alonzo',
+    contractNo: 'JRVZHYXFKBM98',
+    executeDate: '05 of DECEMBER 2026',
+    idType: 'Passport', idNumber: 'P6227374B',
+    comakerName: 'IRENE QUINGA PACLIBAR',
+    comakerIdType: 'UMID', comakerIdNumber: '011122093910'
+  },
+  {
+    userId: 'SN10028641', listingId: 'L20260820140211',
+    loanAmount: 12000, repayAmount: 14500, repayAmountCurrent: 14500,
+    serviceFee: 1800, interest: 700,
+    borrowerName: 'Angelica Gonzales',
+    contractNo: 'SNSNHODNOW001',
+    executeDate: '20 of AUGUST 2026',
+    idType: 'UMID', idNumber: '0111-2345678-9',
+    comakerName: '',
+    comakerIdType: '', comakerIdNumber: ''
+  },
+  {
+    userId: 'SN10028702', listingId: 'L20260821124800',
+    loanAmount: 8000, repayAmount: 0, repayAmountCurrent: 0,
+    serviceFee: 1200, interest: 0,
+    borrowerName: 'Milagros Rivera',
+    contractNo: 'SNSNHODNOW002',
+    executeDate: '21 of AUGUST 2026',
+    idType: "Driver's License", idNumber: 'N02-12-345678',
+    comakerName: '',
+    comakerIdType: '', comakerIdNumber: ''
+  }
+];
+
+function filteredBorrowerListings() {
+  const f = state.borrowerFilter;
+  const raw = (f.value || '').trim().toLowerCase();
+  if (!raw) return [];
+  if (f.type === 'listingId') {
+    return BORROWER_LISTINGS.filter(r => String(r.listingId).toLowerCase() === raw);
+  }
+  // User ID：该用户名下全部放款成功标的
+  return BORROWER_LISTINGS.filter(r => String(r.userId).toLowerCase() === raw);
+}
+
+function runBorrowerSearch() {
+  const type = document.getElementById('bq-type')?.value || 'userId';
+  const value = (document.getElementById('bq-value')?.value || '').trim();
+  state.borrowerFilter = { type, value };
+  state.borrowerSearched = true;
+  if (!value) {
+    state.borrowerResults = [];
+    toast('请输入 User ID 或 Listing ID');
+    renderPage();
+    return;
+  }
+  state.borrowerResults = filteredBorrowerListings();
+  toast(`已搜索，共 ${state.borrowerResults.length} 条`);
+  renderPage();
+}
+
+function openBorrowerContract(listingId) {
+  const row = BORROWER_LISTINGS.find(r => String(r.listingId) === String(listingId));
+  if (!row) { toast('未找到该标的合同'); return; }
+  const root = document.getElementById('borrower-contract-root');
+  if (!root) return;
+  const comaker = row.comakerName ? `
+    <div class="c-block">
+      <dl>
+        <dt>Co-maker</dt><dd>${row.comakerName}</dd>
+        <dt>Government ID</dt><dd>${row.comakerIdType} · ${row.comakerIdNumber}</dd>
+      </dl>
+    </div>` : '';
+  root.innerHTML = `
+    <div class="modal-mask contract-modal" onclick="if(event.target===this)closeBorrowerContract()">
+      <div class="modal">
+        <div class="modal-hd">
+          <span>查看合同 · Listing ${row.listingId}</span>
+          <button type="button" class="x" onclick="closeBorrowerContract()">×</button>
+        </div>
+        <div class="modal-bd">
+          <div class="contract-sheet">
+            <h3>LOAN AGREEMENT</h3>
+            <div class="c-meta">No. [${row.contractNo}]</div>
+            <p>This Loan Agreement is made and executed this <strong>[${row.executeDate}]</strong>, by and between:</p>
+            <div class="c-block">
+              <dl>
+                <dt>Borrower</dt><dd>${row.borrowerName}</dd>
+                <dt>Citizenship</dt><dd>Philippines</dd>
+                <dt>Government ID</dt><dd>${row.idType} · ${row.idNumber}</dd>
+                <dt>User ID / Listing ID</dt><dd>${row.userId} / ${row.listingId}</dd>
+              </dl>
+            </div>
+            ${comaker}
+            <div class="c-block">
+              <dl>
+                <dt>Lender</dt><dd>WeFund Lending Corp. (SahodNow)</dd>
+                <dt>Loan Amount</dt><dd>PHP ${fmtMoney(row.loanAmount)}</dd>
+                <dt>Service Fee</dt><dd>PHP ${fmtMoney(row.serviceFee)}</dd>
+                <dt>Interest</dt><dd>PHP ${fmtMoney(row.interest)}</dd>
+              </dl>
+            </div>
+            <p style="font-size:12px;color:#666;margin-top:16px">原型示意：正式环境打开该标的已生成的合同 PDF（同 JuanHand）。</p>
+          </div>
+        </div>
+        <div class="modal-ft">
+          <button type="button" class="btn" onclick="closeBorrowerContract()">关闭</button>
+          <button type="button" class="btn primary" onclick="toast('已打开合同 PDF（原型）')">在新窗口打开 PDF</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function closeBorrowerContract() {
+  const root = document.getElementById('borrower-contract-root');
+  if (root) root.innerHTML = '';
+}
+
+function renderQueryBorrower() {
+  setTitle('查询借款人', '业务相关 · 对齐 JuanHand');
+  const f = state.borrowerFilter;
+  const list = state.borrowerSearched
+    ? (state.borrowerResults || [])
+    : [];
+  const rows = list.length ? list.map(r => `
+    <tr>
+      <td>${r.userId}</td>
+      <td>${r.listingId}</td>
+      <td class="num">${fmtMoney(r.loanAmount)}</td>
+      <td class="num">${fmtMoney(r.repayAmount)}</td>
+      <td class="num">${fmtMoney(r.repayAmountCurrent)}</td>
+      <td class="num">${fmtMoney(r.serviceFee)}</td>
+      <td class="num">${fmtMoney(r.interest)}</td>
+      <td><button type="button" class="btn primary" style="height:28px;padding:0 12px;font-size:12px" onclick="openBorrowerContract('${r.listingId}')">查看合同</button></td>
+    </tr>`).join('') : `<tr><td colspan="8" class="empty">${state.borrowerSearched ? '暂无数据' : '请按 User ID 或 Listing ID 搜索放款成功标的'}</td></tr>`;
+
+  return `
+    <div class="breadcrumb">业务相关 <span>/</span> 查询借款人</div>
+    <div class="toolbar">
+      <select id="bq-type" onchange="document.getElementById('bq-value').placeholder=this.value==='listingId'?'精准查询某笔标的':'筛选此用户名下全部放款成功标的'">
+        <option value="userId" ${f.type === 'userId' ? 'selected' : ''}>User ID</option>
+        <option value="listingId" ${f.type === 'listingId' ? 'selected' : ''}>Listing ID</option>
+      </select>
+      <input id="bq-value" placeholder="${f.type === 'listingId' ? '精准查询某笔标的' : '筛选此用户名下全部放款成功标的'}" value="${(f.value || '').replace(/"/g, '&quot;')}" style="min-width:260px" onkeydown="if(event.key==='Enter')runBorrowerSearch()" />
+      <button class="btn primary" type="button" onclick="runBorrowerSearch()">搜索</button>
+      <span class="hint" style="margin:0">Demo：User ID <code>25463187</code> · Listing ID <code>79177881</code></span>
+    </div>
+    <div class="card table-wrap">
+      <table class="list" style="min-width:1080px">
+        <thead>
+          <tr>
+            <th>User ID</th>
+            <th>Listing ID</th>
+            <th>借款金额</th>
+            <th>应还金额</th>
+            <th>应还金额(当前)</th>
+            <th>手续费</th>
+            <th>利息</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="pager-bar">
+      <span>共 ${list.length} 条</span>
+      <select disabled><option>10条/页</option></select>
+      <button class="btn" type="button" disabled style="height:28px;padding:0 10px">‹</button>
+      <button class="btn primary" type="button" style="height:28px;padding:0 10px;min-width:32px">1</button>
+      <button class="btn" type="button" disabled style="height:28px;padding:0 10px">›</button>
+    </div>
+    <div id="borrower-contract-root"></div>`;
+}
+
+const FUND_PAGES = {
+  'fund-balance': '账户余额查询',
+  'fund-recon-detail': '对账结果详情',
+  'fund-recon-diff': '对账差异处理',
+  'fund-list': '资金列表',
+  'fund-disburse-cfg': '放款相关配置',
+  'fund-repay-cfg': '还款相关配置',
+  'fund-refund': '人工退款',
+  'fund-adjust': '人工调账'
+};
+
+function renderFundPlaceholder(pageId) {
+  const name = FUND_PAGES[pageId] || '资金功能';
+  setTitle(name, '资金相关 · 复用 JH');
+  return `
+    <div class="breadcrumb">资金相关 <span>/</span> ${name}</div>
+    ${jhReuseBanner(name)}
+    <div class="fund-line-tabs tabs">
+      <button type="button" class="tab">JuanHand</button>
+      <button type="button" class="tab on">SahodNow</button>
+    </div>
+    <div class="toolbar">
+      <input placeholder="关键词（示意）" style="min-width:180px" disabled />
+      <button class="btn primary" type="button" onclick="toast('${name}：能力同 JuanHand，本原型仅菜单入口')">查询</button>
+    </div>
+    <div class="card table-wrap">
+      <table class="list">
+        <thead>
+          <tr><th>字段 A</th><th>字段 B</th><th>字段 C</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="5" class="empty">功能逻辑同 JuanHand · 本原型仅展示菜单与入口</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">入口路径：资金相关 → ${name}（页内业务线切 SahodNow，与 JH 共用资金能力）</p>`;
+}
+
 const BLACKLIST_REASONS = [
   '101 counterfeit',
   '102 syndicate',
@@ -3201,9 +3464,19 @@ function renderSetPerm() {
           <tr><td><input type="checkbox" checked /></td><td class="left">　人审</td><td class="left">review:view / claim / decide</td></tr>
           <tr><td><input type="checkbox" checked /></td><td class="left">　增信项审核</td><td class="left">cert:view / claim / decide</td></tr>
           <tr><td><input type="checkbox" /></td><td class="left">业务相关</td><td class="left">menu:biz</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　查询借款人</td><td class="left">borrower:query / contract:view</td></tr>
           <tr><td><input type="checkbox" checked /></td><td class="left">反欺诈相关</td><td class="left">menu:antifraud</td></tr>
           <tr><td><input type="checkbox" checked /></td><td class="left">　添加黑名单</td><td class="left">blacklist:add</td></tr>
           <tr><td><input type="checkbox" checked /></td><td class="left">客服相关</td><td class="left">menu:cs</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">资金相关</td><td class="left">menu:fund</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　账户余额查询</td><td class="left">fund:balance</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　对账结果详情</td><td class="left">fund:recon-detail</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　对账差异处理</td><td class="left">fund:recon-diff</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　资金列表</td><td class="left">fund:list</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　放款相关配置</td><td class="left">fund:disburse-cfg</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　还款相关配置</td><td class="left">fund:repay-cfg</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　人工退款</td><td class="left">fund:refund</td></tr>
+          <tr><td><input type="checkbox" checked /></td><td class="left">　人工调账</td><td class="left">fund:adjust</td></tr>
           <tr><td><input type="checkbox" /></td><td class="left">设置</td><td class="left">menu:settings</td></tr>
         </tbody>
       </table>
@@ -3218,12 +3491,21 @@ function renderPage() {
     'cert-review': renderCertReview,
     'cert-detail': renderCertDetail,
     'doc-config': renderDocConfig,
+    'query-borrower': renderQueryBorrower,
     whitelist: renderWhitelist,
     'blacklist-add': renderBlacklistAdd,
     'fund-borrower': () => { setTitle('用户查询', '客服相关'); return userSearchTable('fund-borrower', '客服相关'); },
     'cs-search': () => { setTitle('用户查询', '客服相关'); return userSearchTable('fund-borrower', '客服相关'); },
     'cs-cancel': renderCancel,
     'cs-contact': renderCsContact,
+    'fund-balance': () => renderFundPlaceholder('fund-balance'),
+    'fund-recon-detail': () => renderFundPlaceholder('fund-recon-detail'),
+    'fund-recon-diff': () => renderFundPlaceholder('fund-recon-diff'),
+    'fund-list': () => renderFundPlaceholder('fund-list'),
+    'fund-disburse-cfg': () => renderFundPlaceholder('fund-disburse-cfg'),
+    'fund-repay-cfg': () => renderFundPlaceholder('fund-repay-cfg'),
+    'fund-refund': () => renderFundPlaceholder('fund-refund'),
+    'fund-adjust': () => renderFundPlaceholder('fund-adjust'),
     'set-dept': renderSetDept,
     'set-user': renderSetUser,
     'set-role': renderSetRole,
