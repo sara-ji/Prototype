@@ -2730,8 +2730,11 @@ function renderWhitelist() {
 const BORROWER_LISTINGS = [
   {
     userId: '25463187', listingId: '79177881',
-    loanAmount: 25000, repayAmount: 0, repayAmountCurrent: 0,
-    serviceFee: 15000, interest: 0,
+    name: 'Aislinn Mae Quinga Alonzo',
+    loanType: 'Payday',
+    dealTime: '2026-11-22 14:18:06',
+    loanAmount: 25000, repayTotal: 40000, repayRemaining: 0,
+    serviceFee: 15000, interest: 0, overdueDays: 0, penalty: 0,
     borrowerName: 'Aislinn Mae Quinga Alonzo',
     contractNo: 'JRVZHYXFKBM97',
     executeDate: '22 of NOVEMBER 2026',
@@ -2741,8 +2744,11 @@ const BORROWER_LISTINGS = [
   },
   {
     userId: '25463187', listingId: '79178002',
-    loanAmount: 12000, repayAmount: 13800, repayAmountCurrent: 6900,
-    serviceFee: 2400, interest: 1800,
+    name: 'Aislinn Mae Quinga Alonzo',
+    loanType: 'Installment',
+    dealTime: '2026-12-05 10:02:41',
+    loanAmount: 12000, repayTotal: 16200, repayRemaining: 6900,
+    serviceFee: 2400, interest: 1800, overdueDays: 3, penalty: 120,
     borrowerName: 'Aislinn Mae Quinga Alonzo',
     contractNo: 'JRVZHYXFKBM98',
     executeDate: '05 of DECEMBER 2026',
@@ -2752,8 +2758,11 @@ const BORROWER_LISTINGS = [
   },
   {
     userId: 'SN10028641', listingId: 'L20260820140211',
-    loanAmount: 12000, repayAmount: 14500, repayAmountCurrent: 14500,
-    serviceFee: 1800, interest: 700,
+    name: 'Angelica Gonzales',
+    loanType: 'Payday',
+    dealTime: '2026-08-20 14:02:11',
+    loanAmount: 12000, repayTotal: 14500, repayRemaining: 14500,
+    serviceFee: 1800, interest: 700, overdueDays: 12, penalty: 360,
     borrowerName: 'Angelica Gonzales',
     contractNo: 'SNSNHODNOW001',
     executeDate: '20 of AUGUST 2026',
@@ -2763,8 +2772,11 @@ const BORROWER_LISTINGS = [
   },
   {
     userId: 'SN10028702', listingId: 'L20260821124800',
-    loanAmount: 8000, repayAmount: 0, repayAmountCurrent: 0,
-    serviceFee: 1200, interest: 0,
+    name: 'Milagros Rivera',
+    loanType: 'Installment',
+    dealTime: '2026-08-21 12:48:00',
+    loanAmount: 8000, repayTotal: 9200, repayRemaining: 0,
+    serviceFee: 1200, interest: 0, overdueDays: 0, penalty: 0,
     borrowerName: 'Milagros Rivera',
     contractNo: 'SNSNHODNOW002',
     executeDate: '21 of AUGUST 2026',
@@ -2866,15 +2878,18 @@ function renderQueryBorrower() {
     : [];
   const rows = list.length ? list.map(r => `
     <tr>
-      <td>${r.userId}</td>
-      <td>${r.listingId}</td>
+      <td class="left">${r.name}</td>
+      <td>${r.loanType}</td>
+      <td class="num">${r.dealTime}</td>
       <td class="num">${fmtMoney(r.loanAmount)}</td>
-      <td class="num">${fmtMoney(r.repayAmount)}</td>
-      <td class="num">${fmtMoney(r.repayAmountCurrent)}</td>
+      <td class="num">${fmtMoney(r.repayTotal)}</td>
+      <td class="num">${fmtMoney(r.repayRemaining)}</td>
       <td class="num">${fmtMoney(r.serviceFee)}</td>
       <td class="num">${fmtMoney(r.interest)}</td>
+      <td class="num">${r.overdueDays}</td>
+      <td class="num">${fmtMoney(r.penalty)}</td>
       <td><button type="button" class="btn primary" style="height:28px;padding:0 12px;font-size:12px" onclick="openBorrowerContract('${r.listingId}')">查看合同</button></td>
-    </tr>`).join('') : `<tr><td colspan="8" class="empty">${state.borrowerSearched ? '暂无数据' : '请按 User ID 或 Listing ID 搜索放款成功标的'}</td></tr>`;
+    </tr>`).join('') : `<tr><td colspan="11" class="empty">${state.borrowerSearched ? '暂无数据' : '请按 User ID 或 Listing ID 搜索放款成功标的'}</td></tr>`;
 
   return `
     <div class="breadcrumb">业务相关 <span>/</span> 查询借款人</div>
@@ -2888,16 +2903,19 @@ function renderQueryBorrower() {
       <span class="hint" style="margin:0">Demo：User ID <code>25463187</code> · Listing ID <code>79177881</code></span>
     </div>
     <div class="card table-wrap">
-      <table class="list" style="min-width:1080px">
+      <table class="list" style="min-width:1280px">
         <thead>
           <tr>
-            <th>User ID</th>
-            <th>Listing ID</th>
+            <th>姓名</th>
+            <th>借款类型</th>
+            <th>成交时间</th>
             <th>借款金额</th>
-            <th>应还金额</th>
-            <th>应还金额(当前)</th>
-            <th>手续费</th>
+            <th>应还总额</th>
+            <th>剩余应还</th>
+            <th>服务费</th>
             <th>利息</th>
+            <th>逾期天数</th>
+            <th>罚息</th>
             <th>操作</th>
           </tr>
         </thead>
