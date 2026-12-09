@@ -217,6 +217,26 @@
 
     .hint { margin-top: 10px; font-size: 12px; color: var(--mute2); }
     .err { margin-top: 10px; font-size: 13px; color: var(--warn); line-height: 1.4; }
+    .link {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--brand);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px;
+      margin-top: 4px;
+      cursor: pointer;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .link:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      color: var(--mute2);
+    }
 
     .summary {
       background: var(--wash);
@@ -356,11 +376,13 @@
               <input inputmode="numeric" maxlength="1" aria-label="Digit 3" />
               <input inputmode="numeric" maxlength="1" aria-label="Digit 4" />
             </div>
+            <p class="hint" id="otpHint">Resend in <span id="countdown">60</span>s</p>
             <p class="err" id="otpError" hidden></p>
           </div>
         </div>
         <div class="panel-foot">
           <button type="button" class="btn btn-primary" id="btnVerify" disabled>Verify</button>
+          <button type="button" class="link" id="btnResend" disabled>Resend Code</button>
         </div>
       </section>
 
@@ -423,10 +445,14 @@
       var phoneError = document.getElementById("phoneError");
       var otpInputs = Array.prototype.slice.call(document.querySelectorAll("#otpRow input"));
       var otpError = document.getElementById("otpError");
+      var otpHint = document.getElementById("otpHint");
       var btnVerify = document.getElementById("btnVerify");
+      var btnResend = document.getElementById("btnResend");
       var ack = document.getElementById("ack");
       var btnDelete = document.getElementById("btnDelete");
       var subnav = document.getElementById("subnav");
+      var timer = null;
+      var left = 0;
 
       function show(n) {
         step = n;
@@ -434,6 +460,24 @@
           p.classList.toggle("on", Number(p.getAttribute("data-step")) === n);
         });
         subnav.classList.toggle("on", n > 0 && n < 4);
+      }
+
+      function startCountdown() {
+        left = 60;
+        btnResend.disabled = true;
+        otpHint.innerHTML = 'Resend in <span id="countdown">60</span>s';
+        if (timer) clearInterval(timer);
+        timer = setInterval(function () {
+          left -= 1;
+          var el = document.getElementById("countdown");
+          if (el) el.textContent = String(left);
+          if (left <= 0) {
+            clearInterval(timer);
+            timer = null;
+            btnResend.disabled = false;
+            otpHint.textContent = "Didn’t get the code?";
+          }
+        }, 1000);
       }
 
       function validPhone(v) { return /^9\d{9}$/.test(v); }
@@ -504,6 +548,14 @@
         document.getElementById("maskedPhone").textContent = maskPhone(v);
         clearOtp();
         show(2);
+        startCountdown();
+        otpInputs[0].focus();
+      });
+
+      btnResend.addEventListener("click", function () {
+        if (btnResend.disabled) return;
+        clearOtp();
+        startCountdown();
         otpInputs[0].focus();
       });
 
