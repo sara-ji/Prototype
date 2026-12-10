@@ -6202,8 +6202,6 @@
     };
     const csFmt = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const csPad = n => String(n).padStart(2, '0');
-    const csPay = r => Math.round((r.fee + r.svc + r.pen) * 100) / 100;
-
     function csListingA() {
       const after = csDemo.phase === 'after';
       const debts = [];
@@ -6417,15 +6415,6 @@
     function renderCsExpand(l) {
       const nw = fieldTipMark('new');
       const dash = '<span class="kv-empty">—</span>';
-      const summary = l.ext ? `
-        <div class="cs-ext-sum">
-          <span><b>${Lc('延期信息', 'Extension')}</b>${nw}</span>
-          <span>${Lc('已延期次数', 'Times')}：${l.count} / 1</span>
-          <span>${Lc('延期天数', 'Days')}：${l.ext.days}</span>
-          <span>${Lc('当期应还时间', 'Current due')}：${l.ext.oldDue} → <b>${l.ext.newDue}</b></span>
-          <span>${Lc('本次实付', 'Paid')}：${csFmt(csPay(l.ext) + l.ext.over)}（${Lc('延期费', 'fee')} ${csFmt(l.ext.fee)} + ${Lc('当期服务费', 'service fee')} ${csFmt(l.ext.svc)} + ${Lc('当期罚息', 'penalty')} ${csFmt(l.ext.pen)}）</span>
-          <span>${Lc('生效时间', 'Effective')}：${l.ext.effAt}</span>
-        </div>` : '';
       const debts = l.debts.length ? `
         <div class="cs-sub-title">${Lc('债务明细', 'Debts')}${l.ext ? `<span class="cs-sub-hint">${Lc('应还时间为延期后的最新日期；被改期的期次底色标黄', 'Due date shows the latest date; shifted installments are highlighted')}</span>` : ''}</div>
         <div class="table-wrap"><table class="list-table cs-sub">
@@ -6445,7 +6434,7 @@
             </tr>`).join('')}</tbody>
         </table></div>`
         : `<div class="kv-empty" style="padding:12px 4px">${Lc('暂无债务（提现中）', 'No debts yet (withdrawing)')}</div>`;
-      return summary + debts;
+      return debts;
     }
 
     render();
@@ -6551,7 +6540,6 @@
     .list-table tbody tr.cs-expand:hover td, .cs-expand > td { background: #fafafa; text-align: left; padding: 6px 12px 14px; }
     .cs-sub-title { font-weight: 600; margin: 10px 0 6px; display: flex; align-items: center; gap: 6px; }
     .cs-sub-hint { font-weight: 400; font-size: 12px; color: var(--text-muted); margin-left: 6px; }
-    .cs-ext-sum { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; margin-top: 6px; padding: 8px 12px; background: var(--warning-bg); border: 1px solid #ffe58f; font-size: 12px; color: #614700; }
     .list-table tbody tr.cs-shift td { background: #fffdf2; }
     .cs-old { text-decoration: line-through; color: #c0c4cc; }
     .cs-tag-gray { background: #f5f5f5; color: #8c8c8c; border-color: #d9d9d9; }
