@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>add_on_fee · Kidlat Peso</title>
+  <style>
+    :root {
+      --brand: #1d4ed8; --brand-2: #2563eb; --ink: #111827; --muted: #6b7280;
+      --line: #e5e7eb; --bg: #eef2f7; --gold: #d97706; --card: #fff;
+      --phone-w: 390px; --phone-h: 844px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: #dbe3ee; color: var(--ink); min-height: 100vh; }
+    .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: #fff; border-right: 1px solid var(--line); padding: 20px 16px;
+      position: sticky; top: 0; height: 100vh; overflow: auto;
+    }
+    .sidebar h1 { font-size: 16px; margin-bottom: 4px; }
+    .sidebar .sub { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+    .seg { display: flex; gap: 8px; margin-bottom: 14px; }
+    .seg button {
+      flex: 1; padding: 9px 8px; border: 1px solid var(--line); border-radius: 8px;
+      background: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .seg button.on { border-color: var(--brand); background: #eff4ff; color: var(--brand); }
+    .nav-btn {
+      display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0;
+      border-radius: 6px; background: transparent; font-size: 13px; cursor: pointer; margin-bottom: 2px;
+    }
+    .nav-btn:hover { background: var(--bg); }
+    .nav-btn.on { background: var(--brand); color: #fff; }
+    .note { font-size: 11px; color: var(--muted); line-height: 1.55; margin-top: 12px; padding: 10px; background: #f8fafc; border-radius: 8px; }
+    .main { display: flex; flex-direction: column; align-items: center; padding: 28px 20px 48px; }
+    .phone {
+      width: var(--phone-w); height: var(--phone-h); background: #fff;
+      border-radius: 36px; border: 10px solid #111827; overflow: hidden;
+      display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, .18);
+    }
+    .status { height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 8px 18px 0; font-size: 12px; font-weight: 700; }
+    .screen { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f5f7fb; }
+    .top-home { flex: 1; overflow: auto; background: linear-gradient(180deg, #1d4ed8 0%, #3b82f6 42%, #dbeafe 100%); padding: 10px 16px 28px; color: #fff; }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; background: #fff; margin: -10px -16px 18px; padding: 10px 16px; }
+    .brand { display: flex; align-items: center; gap: 8px; color: #111; font-weight: 800; font-size: 18px; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, #ef4444, #1d4ed8); }
+    .icons { color: #111; font-size: 16px; display: flex; gap: 12px; }
+    .home-card { background: #f8fbff; border-radius: 18px; padding: 18px 16px 16px; color: var(--ink); }
+    .kicker { text-align: center; color: var(--muted); font-size: 13px; }
+    .amount { text-align: center; font-size: 42px; font-weight: 800; letter-spacing: -1px; margin: 4px 0 10px; }
+    .was { color: #9ca3af; text-decoration: line-through; font-weight: 600; margin-right: 6px; }
+    .deal-tag {
+      display: inline-flex; align-items: center; gap: 3px; margin-left: 6px;
+      padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      color: #b45309; background: linear-gradient(90deg, #fef3c7, #ffedd5);
+      border: 1px solid #fcd34d; vertical-align: middle; line-height: 1.2;
+    }
+    .deal-tag .flash { font-size: 11px; }
+    .fee-note { font-size: 11px; color: #9ca3af; line-height: 1.45; padding: 0 0 10px; }
+    .qmark {
+      width: 14px; height: 14px; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff;
+      color: #6b7280; font-size: 10px; font-weight: 700; line-height: 12px; cursor: pointer; padding: 0;
+      display: inline-grid; place-items: center; margin-left: 4px; vertical-align: middle;
+    }
+    .label-q { display: inline-flex; align-items: center; }
+    .prin-toggle {
+      width: 100%; border: 0; background: none; display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; font-size: 14px; color: inherit; cursor: pointer; text-align: left;
+    }
+    .prin-toggle .chev { color: #9ca3af; font-size: 12px; margin-left: 6px; }
+    .prin-sum { display: inline-flex; align-items: center; }
+    .prin-break { padding: 0 0 8px 10px; }
+    .prin-break .kv { padding: 6px 0; font-size: 13px; border-bottom: 0; }
+    .slider { width: 100%; accent-color: #fb7185; }
+    .range { display: flex; justify-content: space-between; font-size: 12px; color: #9ca3af; margin: 4px 0 12px; }
+    .chips { display: flex; gap: 8px; }
+    .chip {
+      flex: 1; border: 1px solid #dbeafe; background: #eff6ff; color: #64748b;
+      border-radius: 999px; padding: 8px 0; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .chip.on { background: #fff; color: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 2px rgba(37,99,235,.12); }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eef2f7; font-size: 14px; }
+    .row:last-child { border-bottom: 0; }
+    .repay-head {
+      display: flex; justify-content: space-between; align-items: center;
+      width: 100%; border: 0; background: none; padding: 12px 0; font-size: 14px; color: var(--ink); cursor: pointer;
+    }
+    .repay-head .chev { color: #6b7280; font-size: 14px; }
+    .muted { color: var(--muted); }
+    .btn {
+      width: 100%; border: 0; border-radius: 999px; background: #1d4ed8; color: #fff;
+      font-size: 16px; font-weight: 700; padding: 14px; margin-top: 12px; cursor: pointer;
+    }
+    .btn[disabled] { background: #e5e7eb; color: #9ca3af; cursor: default; }
+    .tabbar { height: 64px; border-top: 1px solid var(--line); background: #fff; display: flex; }
+    .tab {
+      flex: 1; border: 0; background: none; color: #9ca3af; font-size: 11px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .tab.on { color: var(--brand); font-weight: 700; }
+    .tab.off { pointer-events: none; opacity: .45; }
+    .page-head { background: #fff; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
+    .page-head .title { font-size: 17px; font-weight: 700; }
+    .back, .link { border: 0; background: none; color: var(--brand); font-size: 15px; cursor: pointer; min-width: 44px; text-align: left; }
+    .body { flex: 1; overflow: auto; padding: 14px; }
+    .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .field-label { font-size: 13px; color: var(--muted); }
+    .big { font-size: 32px; font-weight: 800; margin: 4px 0; display: flex; justify-content: space-between; align-items: center; }
+    .x { width: 22px; height: 22px; border-radius: 50%; background: #e5e7eb; color: #6b7280; display: grid; place-items: center; font-size: 12px; }
+    .term-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .term {
+      min-width: 88px; padding: 8px 10px; border-radius: 10px; border: 1px solid #dbe3ee;
+      background: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .term.on { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+    h3.sec { font-size: 16px; margin: 4px 0 10px; }
+    .kv { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .kv:last-child { border-bottom: 0; }
+    .kv.clickable { cursor: pointer; }
+    .gold { color: var(--gold); font-weight: 800; }
+    .agree { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--muted); margin: 8px 2px 0; }
+    .agree a { color: var(--brand); }
+    .tabs2 { display: flex; background: #fff; }
+    .tabs2 button { flex: 1; border: 0; background: none; padding: 12px; font-size: 15px; color: var(--muted); cursor: pointer; }
+    .tabs2 button.on { color: var(--brand); font-weight: 700; border-bottom: 2px solid var(--brand); }
+    .badge { display: inline-block; background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .bill-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .due { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+    .repay { border: 0; background: #1d4ed8; color: #fff; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    .more { margin-top: 10px; background: #eef2ff; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; font-size: 13px; color: #334155; }
+    .more b { color: var(--brand); }
+    .plan-item { display: flex; justify-content: space-between; padding: 10px 0 10px 14px; position: relative; }
+    .plan-item:before {
+      content: ""; position: absolute; left: 0; top: 16px; width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1;
+    }
+    .plan-item.now:before { background: var(--brand); }
+    .plan-item:after {
+      content: ""; position: absolute; left: 3px; top: 26px; bottom: -10px; width: 2px; background: #e5e7eb;
+    }
+    .plan-item.last:after { display: none; }
+    .plan-item .d { font-weight: 700; }
+    .plan-item .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .plan-item .amt { font-weight: 800; }
+    .plan-item.clickable { cursor: pointer; }
+    .break { margin: 4px 0 8px 14px; font-size: 12px; color: #9ca3af; }
+    .break div { display: flex; justify-content: space-between; padding: 3px 0; }
+    .foot-rate { font-size: 11px; color: var(--muted); line-height: 1.5; padding: 8px 4px 18px; }
+    .hidden { display: none !important; }
+    .sheet-mask {
+      position: absolute; inset: 0; background: rgba(17, 24, 39, .45);
+      display: flex; align-items: flex-end; z-index: 20;
+    }
+    .sheet {
+      width: 100%; max-height: 86%; background: #fff; border-radius: 18px 18px 0 0;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sheet-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 16px 8px; font-size: 18px; font-weight: 800;
+    }
+    .sheet-close { border: 0; background: none; font-size: 22px; color: #9ca3af; cursor: pointer; line-height: 1; }
+    .sheet-body { overflow: auto; padding: 4px 16px 8px; }
+    .sheet-foot { padding: 8px 16px 18px; font-size: 11px; color: #9ca3af; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>add_on_fee</h1>
+      <div class="sub">提费方案演示框架。仅含 Home / Bill / 发标详情 / 账单详情。</div>
+      <div class="seg">
+        <button type="button" id="btn-dom" class="on" onclick="setFlow('domestic')">本土</button>
+        <button type="button" id="btn-ovw" onclick="setFlow('oversea')">海外</button>
+      </div>
+      <button class="nav-btn on" data-go="home" onclick="go('home')">Home</button>
+      <button class="nav-btn" data-go="apply" onclick="go('apply')">发标详情</button>
+      <button class="nav-btn" data-go="bill" onclick="go('bill')">Bill</button>
+      <button class="nav-btn" data-go="detail" onclick="go('detail')">账单详情</button>
+      <div class="note">
+        月费率汇总 10%。<br />
+        本金 ₱10,000–₱30,000。<br />
+        本土首期不收本金；海外每期等额。<br />
+        首页 Repay 可折叠费项。<br />
+        发标页点击 installment 弹出还款计划。<br />
+        Bill 列表点单期不展开费项；账单详情点单期展开。<br />
+        首页不展示本金。到账仍为借款金额。<br />
+        VAT 演示固定 ₱50；Payment Channel Fee = 借款金额 × 0.5%。<br />
+        还款本金 = 到账 + VAT + Payment Channel Fee，息费与摊还都按还款本金。<br />
+        展开后注明 SEC 规定收取。<br />
+        Processing Fee 原可收 1%，现展示为 0。<br />
+        罚息披露：日费率 + 月 cap。<br />
+        Profile 不可点击。
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="phone">
+        <div class="status"><span>09:41</span><span>●●● 86</span></div>
+        <div class="screen" id="app"></div>
+        <div class="tabbar" id="tabbar">
+          <button class="tab on" id="tab-home" onclick="go('home')">⌂<span>Home</span></button>
+          <button class="tab" id="tab-bill" onclick="go('bill')">▤<span>Bill</span></button>
+          <button class="tab off" id="tab-me">☺<span>Profile</span></button>
+        </div>
+        <div id="overlay"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const RATE_INT = 0.06;
+    const RATE_SVC = 0.04;
+    const RATE = RATE_INT + RATE_SVC;
+    const VAT_AMOUNT = 50;
+    const PAYMENT_RATE = 0.005;
+    const RATE_PROCESS = 0.01;
+    const PENALTY_DAY = '0.16%';
+    const PENALTY_CAP = '5%';
+    const MIN = 10000, MAX = 30000, STEP = 1000;
+
+    let flow = 'domestic';
+    let screen = 'home';
+    let homeAmt = 10000;
+    let homeTerm = 6;
+    let homeRepayOpen = true;
+    let applyAmt = 10000;
+    let applyTerm = 6;
+    let agreed = false;
+    let planOpen = false;
+    let planPeriod = 0;
+    let openPeriod = 0;
+    let prinOpen = false;
+    let loan = null;
+
+    const isDom = () => flow === 'domestic';
+    const peso = n => '₱' + Math.round(n).toLocaleString('en-US');
+    const feeOf = r => r.interest + r.service;
+    const vatOf = () => VAT_AMOUNT;
+    const channelOf = p => p * PAYMENT_RATE;
+    const feeBase = p => p + vatOf() + channelOf(p);
+    const penaltyNote = () => `Penalty Interest: ${PENALTY_DAY}/day, with a monthly cap of ${PENALTY_CAP}, to be applied to your loan that remains unpaid after the due date.`;
+
+    function togglePrin(e) {
+      if (e) e.stopPropagation();
+      prinOpen = !prinOpen;
+      render();
+    }
+
+    function principalBlock(p, withOffer) {
+      return `
+        <button type="button" class="prin-toggle" onclick="togglePrin(event)">
+          <span class="muted">Principal</span>
+          <span class="prin-sum"><b>${peso(feeBase(p))}</b><span class="chev">${prinOpen ? '⌃' : '⌄'}</span></span>
+        </button>
+        ${prinOpen ? `
+          <div class="prin-break">
+            <div class="kv"><span class="muted">Loan Amount Received</span><b>${peso(p)}</b></div>
+            <div class="kv"><span class="muted">VAT</span><b>${peso(vatOf())}</b></div>
+            <div class="kv"><span class="muted">Payment Channel Fee</span><b>${peso(channelOf(p))}</b></div>
+            <div class="fee-note">VAT and Payment Channel Fee are collected as required by the SEC.</div>
+          </div>
+        ` : ''}
+        <div class="kv"><span class="muted">Processing Fee${withOffer ? ' <span class="deal-tag"><span class="flash">⚡</span> Limited Offer</span>' : ''}</span><span><span class="was">${peso(p * RATE_PROCESS)}</span><b>${peso(0)}</b></span></div>
+      `;
+    }
+
+    function splitPrincipal(total, parts) {
+      const each = Math.floor(total / parts);
+      return Array.from({ length: parts }, (_, i) => i === parts - 1 ? total - each * (parts - 1) : each);
+    }
+
+    function schedule(p, n, domestic) {
+      const base = Math.round(feeBase(p));
+      const interest = base * RATE_INT;
+      const service = base * RATE_SVC;
+      const monthlyFee = interest + service;
+      const rows = [];
+      if (domestic) {
+        rows.push({ principal: 0, interest, service, due: monthlyFee });
+        splitPrincipal(base, n - 1).forEach(principal => {
+          rows.push({
+            principal,
+            interest,
+            service,
+            due: principal + monthlyFee,
+          });
+        });
+      } else {
+        splitPrincipal(base, n).forEach(principal => {
+          rows.push({
+            principal,
+            interest,
+            service,
+            due: principal + monthlyFee,
+          });
+        });
+      }
+      return rows;
+    }
+
+    function seedLoan() {
+      const p = applyAmt;
+      const n = applyTerm;
+      loan = {
+        principal: p,
+        term: n,
+        borrowDate: '18 Dec 2026',
+        firstDue: '18 Jan 2027',
+        rows: schedule(p, n, isDom()).map((r, i) => ({
+          ...r,
+          tenor: (i + 1) + '/' + n,
+          date: dateAddMonth(i),
+        })),
+      };
+    }
+
+    function dateAddMonth(add) {
+      const d = new Date('2027-01-18');
+      d.setMonth(d.getMonth() + add);
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, ' ');
+    }
+
+    function setFlow(f) {
+      flow = f;
+      document.getElementById('btn-dom').classList.toggle('on', f === 'domestic');
+      document.getElementById('btn-ovw').classList.toggle('on', f === 'oversea');
+      planOpen = false;
+      prinOpen = false;
+      seedLoan();
+      render();
+    }
+
+    function go(s) {
+      if (s === 'apply' && screen === 'home') {
+        applyAmt = homeAmt;
+        applyTerm = Math.min(6, Math.max(3, homeTerm <= 6 ? homeTerm : 6));
+      }
+      if (s === 'detail') openPeriod = 0;
+      planOpen = false;
+      prinOpen = false;
+      screen = s;
+      render();
+    }
+
+    function homeEstimates() {
+      const rows = schedule(homeAmt, homeTerm, isDom());
+      if (isDom()) return { first: rows[0].due, later: rows[1].due };
+      return { monthly: rows[0].due };
+    }
+
+    function applyRows() {
+      return schedule(applyAmt, applyTerm, isDom()).map((r, i) => ({
+        ...r,
+        tenor: (i + 1) + '/' + applyTerm,
+        date: dateAddMonth(i),
+      }));
+    }
+
+    function openPlan() {
+      planOpen = true;
+      planPeriod = 0;
+      render();
+    }
+
+    function renderHome() {
+      const est = homeEstimates();
+      return `
+        <div class="top-home">
+          <div class="brand-row">
+            <div class="brand"><span class="logo"></span> Kidlat Peso</div>
+            <div class="icons">🎧 💬</div>
+          </div>
+          <div class="home-card">
+            <div class="kicker">I'd like to borrow (₱)</div>
+            <div class="amount">${homeAmt.toLocaleString('en-US')}</div>
+            <input class="slider" type="range" min="${MIN}" max="${MAX}" step="${STEP}" value="${homeAmt}"
+              oninput="homeAmt=+this.value;render()" />
+            <div class="range"><span>${MIN.toLocaleString()}</span><span>${MAX.toLocaleString()}</span></div>
+            <div class="chips">
+              ${[6,9,12].map(n => `<button class="chip ${homeTerm===n?'on':''}" onclick="homeTerm=${n};render()">${n} Months</button>`).join('')}
+            </div>
+            <div class="row"><span class="muted">Interest+Service Fee</span><b>10% per month</b></div>
+            <div class="row"><span class="muted">Processing Fee <span class="deal-tag"><span class="flash">⚡</span> Limited Offer</span></span><span><span class="was">${peso(homeAmt * RATE_PROCESS)}</span><b>${peso(0)}</b></span></div>
+            <button class="repay-head" onclick="homeRepayOpen=!homeRepayOpen;render()">
+              <span>Repay</span>
+              <span class="chev">${homeRepayOpen ? '⌃' : '⌄'}</span>
+            </button>
+            ${homeRepayOpen ? (isDom() ? `
+              <div class="row"><span class="muted">First Installment</span><span>as low as <b>${peso(est.first)}</b></span></div>
+              <div class="row"><span class="muted">Installment 2nd Onward</span><span>as low as <b>${peso(est.later)}</b></span></div>
+            ` : `
+              <div class="row"><span class="muted">Monthly Installment</span><span>as low as <b>${peso(est.monthly)}</b></span></div>
+            `) : ''}
+            <button class="btn" onclick="go('apply')">Apply Now →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApply() {
+      const rows = applyRows();
+      return `
+        <div class="page-head"><button class="back" onclick="go('home')">‹</button><div class="title">Loan Application</div><span></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="field-label">Loan Amount (₱)</div>
+            <div class="big"><span>${applyAmt.toLocaleString('en-US')}</span><span class="x" onclick="applyAmt=${MIN};render()">×</span></div>
+            <div class="muted" style="font-size:12px">Enter any amount ranges from ${MIN.toLocaleString()} to ${MAX.toLocaleString()}</div>
+            <input class="slider" style="margin-top:10px" type="range" min="${MIN}" max="${MAX}" step="${STEP}" value="${applyAmt}"
+              oninput="applyAmt=+this.value;render()" />
+            <div class="term-grid">
+              ${[3,4,5,6].map(n => `<button class="term ${applyTerm===n?'on':''}" onclick="applyTerm=${n};render()">${n} Months</button>`).join('')}
+            </div>
+          </div>
+          <h3 class="sec">Loan Details</h3>
+          <div class="card">
+            ${principalBlock(applyAmt, true)}
+            <div class="kv"><span class="muted">Due date ⓘ</span><b>${isDom() ? '18th every month' : 'every month'}</b></div>
+            ${isDom() ? `
+              <div class="kv clickable" onclick="openPlan()"><span class="muted">First Installment ⓘ</span><span class="gold">${peso(rows[0].due)}</span></div>
+              <div class="kv clickable" onclick="openPlan()"><span class="muted">Installment 2 Onward ⓘ</span><span class="gold">${peso(rows[1].due)}</span></div>
+            ` : `
+              <div class="kv clickable" onclick="openPlan()"><span class="muted">Monthly Installment ⓘ</span><span class="gold">${peso(rows[0].due)}</span></div>
+            `}
+          </div>
+          <label class="agree">
+            <input type="checkbox" ${agreed?'checked':''} onchange="agreed=this.checked;render()" />
+            <span>I have read and accepted the <a href="javascript:void(0)">loan agreement</a> and <a href="javascript:void(0)">privacy agreement</a>.</span>
+          </label>
+          <button class="btn" ${agreed?'':'disabled'} onclick="if(agreed){seedLoan();go('bill')}">Submit</button>
+        </div>
+      `;
+    }
+
+    function renderPlanSheet() {
+      if (!planOpen || screen !== 'apply') return '';
+      const rows = applyRows();
+      return `
+        <div class="sheet-mask" onclick="if(event.target===this){planOpen=false;render()}">
+          <div class="sheet">
+            <div class="sheet-head">
+              <span>Repayment Plan</span>
+              <button class="sheet-close" onclick="planOpen=false;render()">×</button>
+            </div>
+            <div class="sheet-body">
+              ${rows.map((r, i) => `
+                <div class="plan-item clickable ${i===0?'now':''} ${i===rows.length-1?'last':''}" onclick="planPeriod = planPeriod===${i} ? -1 : ${i}; render()">
+                  <div>
+                    <div class="d">${r.date}</div>
+                    <div class="s">${r.tenor}</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="amt">${peso(r.due)}</div>
+                    <div class="s">Upcoming due</div>
+                  </div>
+                </div>
+                ${planPeriod === i ? `
+                  <div class="break">
+                    <div><span>Principal</span><span>${peso(r.principal)}</span></div>
+                    <div><span>Interest+Service Fee</span><span>${peso(feeOf(r))}</span></div>
+                    <div><span>Repayment Amount</span><span>${peso(r.due)}</span></div>
+                  </div>
+                ` : ''}
+              `).join('')}
+            </div>
+            <div class="sheet-foot">
+              Monthly Interest + Service Fee Rate: 10%<br />
+              ${penaltyNote()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBill() {
+      seedIfNeeded();
+      const total = loan.rows.reduce((s, r) => s + r.due, 0);
+      return `
+        <div class="page-head"><span></span><div class="title">Bill</div><span></span></div>
+        <div class="tabs2">
+          <button class="on">Current</button>
+          <button disabled style="opacity:.5">History</button>
+        </div>
+        <div class="body">
+          <div class="muted" style="font-size:13px;margin-bottom:8px">Ready to Repay</div>
+          <div class="card">
+            <div class="bill-top">
+              <span class="badge">Upcoming due</span>
+              <button class="link" onclick="go('detail')">Details</button>
+            </div>
+            <div class="muted" style="margin-top:10px">Due Amount (₱)</div>
+            <div class="bill-top" style="margin-top:4px;align-items:center">
+              <div class="due">${Math.round(total).toLocaleString('en-US')}</div>
+              <button class="repay" onclick="go('detail')">Repay</button>
+            </div>
+            <div class="kv"><span class="muted">Due Date</span><b>${loan.firstDue}</b></div>
+            <div class="kv"><span class="muted">Due Tenor</span><b>1/${loan.term}</b></div>
+            <div class="more"><span>Need more time?</span><b>Continue payment ›</b></div>
+          </div>
+          <div class="card">
+            <div class="bill-top"><b>Repayment Plan</b><span class="muted">⌃</span></div>
+            <div class="muted" style="font-size:12px;margin:8px 0">Borrow Date: ${loan.borrowDate}</div>
+            ${principalBlock(loan.principal)}
+            ${loan.rows.map((r, i) => `
+              <div class="plan-item ${i===0?'now':''} ${i===loan.rows.length-1?'last':''}">
+                <div>
+                  <div class="d">${r.date}</div>
+                  <div class="s">${r.tenor}</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="amt">${peso(r.due)}</div>
+                  <div class="s">Upcoming due</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDetail() {
+      seedIfNeeded();
+      return `
+        <div class="page-head">
+          <button class="back" onclick="go('bill')">‹</button>
+          <div class="title">Repayment</div>
+          <button class="link" style="text-align:right">History</button>
+        </div>
+        <div class="body">
+          <div class="card">
+            <div class="kv"><span class="muted">Due date</span><b>${loan.firstDue}, PHT</b></div>
+            <div class="kv"><span class="muted">Due tenor</span><b>1/${loan.term}</b></div>
+            <div class="kv">
+              <span class="muted label-q">Principal<button type="button" class="qmark" onclick="togglePrin(event)">?</button></span>
+              <b>${peso(feeBase(loan.principal))}</b>
+            </div>
+            ${prinOpen ? `
+              <div class="prin-break">
+                <div class="kv"><span class="muted">Loan Amount Received</span><b>${peso(loan.principal)}</b></div>
+                <div class="kv"><span class="muted">VAT</span><b>${peso(vatOf())}</b></div>
+                <div class="kv"><span class="muted">Payment Channel Fee</span><b>${peso(channelOf(loan.principal))}</b></div>
+                <div class="fee-note">VAT and Payment Channel Fee are collected as required by the SEC.</div>
+              </div>
+            ` : ''}
+            <div class="kv"><span class="muted">Processing Fee</span><span><span class="was">${peso(loan.principal * RATE_PROCESS)}</span><b>${peso(0)}</b></span></div>
+            <div class="kv"><span class="muted">Borrow Date</span><b>${loan.borrowDate}</b></div>
+            <div class="more"><span>Need more time?</span><b>Change due date ›</b></div>
+          </div>
+          <h3 class="sec">Repayment Plan</h3>
+          <div class="card">
+            ${loan.rows.map((r, i) => `
+              <div class="plan-item clickable ${i===0?'now':''} ${i===loan.rows.length-1?'last':''}" onclick="openPeriod = openPeriod===${i} ? -1 : ${i}; render()">
+                <div>
+                  <div class="d">${r.date}, PHT</div>
+                  <div class="s">${r.tenor}</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="amt">${peso(r.due)}</div>
+                  <div class="s">Upcoming due</div>
+                </div>
+              </div>
+              ${openPeriod === i ? `
+                <div class="break">
+                  <div><span>Principal</span><span>${peso(r.principal)}</span></div>
+                  <div><span>Interest+Service Fee</span><span>${peso(feeOf(r))}</span></div>
+                  <div><span>Due Amount</span><span>${peso(r.due)}</span></div>
+                </div>
+              ` : ''}
+            `).join('')}
+          </div>
+          <div class="foot-rate">
+            Monthly Interest + Service Fee Rate: 10%<br />
+            ${penaltyNote()}
+          </div>
+        </div>
+      `;
+    }
+
+    function seedIfNeeded() {
+      if (!loan || loan.principal !== applyAmt || loan.term !== applyTerm) seedLoan();
+      loan.rows = schedule(loan.principal, loan.term, isDom()).map((r, i) => ({
+        ...r,
+        tenor: (i + 1) + '/' + loan.term,
+        date: dateAddMonth(i),
+      }));
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const tabbar = document.getElementById('tabbar');
+      const showTabs = screen === 'home' || screen === 'bill';
+      tabbar.classList.toggle('hidden', !showTabs);
+      document.getElementById('tab-home').classList.toggle('on', screen === 'home');
+      document.getElementById('tab-bill').classList.toggle('on', screen === 'bill');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === screen));
+      if (screen === 'home') app.innerHTML = renderHome();
+      else if (screen === 'apply') app.innerHTML = renderApply();
+      else if (screen === 'bill') app.innerHTML = renderBill();
+      else app.innerHTML = renderDetail();
+      document.getElementById('overlay').innerHTML = renderPlanSheet();
+    }
+
+    seedLoan();
+    render();
+  </script>
+</body>
+</html>
