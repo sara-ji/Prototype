@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OFW 延期 · 预发说明</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --paper: #fffdf8;
+      --ink: #1c2430;
+      --muted: #5c6570;
+      --line: #e4ddd0;
+      --all: #1f4e79;
+      --data: #8a4b12;
+      --chip: #efe8da;
+      --ph: #f7f3eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.7 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 72px; }
+    header { margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 8px; color: var(--all); font-size: 12px; letter-spacing: .12em; }
+    h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.25; }
+    .lead { margin: 0; color: var(--muted); max-width: 74ch; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .meta span { background: var(--chip); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
+    nav {
+      display: flex; flex-wrap: wrap; gap: 8px 16px;
+      margin: 18px 0 8px; padding: 10px 0;
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    }
+    nav a { color: var(--all); text-decoration: none; font-size: 13px; }
+    section { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 8px; margin-top: 18px; }
+    .who {
+      display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 9px; margin-bottom: 8px;
+    }
+    .who.all { color: var(--all); background: #e8f0f8; }
+    .who.data { color: var(--data); background: #f8efe4; }
+    h2 { margin: 0 0 8px; font-size: 22px; }
+    h3 { margin: 22px 0 8px; font-size: 16px; }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 20px; }
+    li { margin: 4px 0; }
+    .note {
+      background: #f7f3eb; border-left: 3px solid #c4b49a;
+      padding: 10px 12px; margin: 0 0 14px; color: var(--muted); font-size: 13.5px;
+    }
+    .example {
+      background: #f3f7fb; border-left: 3px solid #1f4e79;
+      padding: 10px 12px; margin: 0 0 14px; font-size: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 13.5px; }
+    th, td { border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; padding: 8px 8px; }
+    th { color: var(--muted); font-weight: 600; background: #faf7f1; }
+    code { font-family: Consolas, "JetBrains Mono", monospace; font-size: 12.5px; }
+    .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 16px; }
+    .shots.one { grid-template-columns: 1fr; }
+    figure.shot { margin: 0; }
+    .shots img {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .shots .phone img { max-width: 360px; margin: 0 auto; }
+    .ph {
+      min-height: 140px; border: 1.5px dashed #cbbfae; border-radius: 10px;
+      background: var(--ph); color: #8a8074;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 16px; font-size: 13px;
+    }
+    figcaption { margin-top: 6px; color: var(--muted); font-size: 12.5px; text-align: center; }
+    footer { margin-top: 22px; color: var(--muted); font-size: 12.5px; }
+    @media (max-width: 720px) {
+      .shots { grid-template-columns: 1fr; }
+      h1 { font-size: 24px; }
+    }
+    @media print {
+      body { background: #fff; }
+      section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="eyebrow">PH · OFW</p>
+      <h1>延期方案上线说明</h1>
+      <div class="meta">
+        <span>方案：不换标，改原借款还款日</span>
+      </div>
+    </header>
+
+    <nav>
+      <a href="#plan">1. 延期怎么做</a>
+      <a href="#accept">2. 上线后会看到什么</a>
+      <a href="#gray">3. 上线后先小范围推名单</a>
+      <a href="#tables">4. 库表口径</a>
+    </nav>
+
+    <section id="plan">
+      <h2>1. 延期怎么做</h2>
+      <p>部分用户不是不想还，而是发薪日和还款日错开。延期让名单里的用户先付一笔费用，把这笔借款从当前应还期起的还款日往后挪。借款编号、本金、期数、Co-maker 都不变，也不重新放款。</p>
+
+      <h3>谁能看到延期</h3>
+      <ul>
+        <li>贷后通过 DataHub 推送可延期人群和延期天数。用户打开账单或还款详情时，系统按当日名单判断是否展示入口。</li>
+        <li>不在名单里的用户看不到入口。</li>
+        <li>每个标的本期只能成功延期 1 次，次数可配置。延过之后，入口不再出现。</li>
+        <li>每天 0:00 到 3:00 跑批罚息期间，不开放延期。</li>
+        <li>当期本金为 0 的期次，本期不支持延期。</li>
+      </ul>
+
+      <h3>最新还款日怎么算</h3>
+      <p>DataHub 推送两样东西：延期天数，以及可延期人群。</p>
+      <p>逾期要不要多给几天，由贷后在推送天数里处理。最终推给系统的延期天数，已经包含贷后对逾期情况的判断。前台和系统只负责从原还款日往后算，逾期、未逾期用同一条公式：</p>
+      <div class="example">最新还款日 = 原还款日 + 延期天数</div>
+      <p>后面每一期跟着新还款日的“日”走，整笔借款的后续还款日一起改到这一天。</p>
+      <div class="example">
+        例如一笔 3 期借款，原每期还款日是 25 号。用户在首期 1 月 25 日申请延期 7 天，最新还款日变成 2 月 1 日。后面每一期也都是 1 号，也就是 2 月 1 日、3 月 1 日。
+      </div>
+      <p>验收里也有同样的结果。客服后台这笔借款原应还日是 2027-01-18，延期 7 天后，三期都改成了每月 25 号。</p>
+
+      <h3>用户付多少</h3>
+      <ul>
+        <li>本次一次付清：延期费、当期利息和服务费。已逾期时，再加上当期罚息。本金这次不收。</li>
+        <li>延期费由系统按配置试算，名单本身不带费用。</li>
+        <li>付清后，当期只剩本金，在新的还款日还。后面各期金额不变。</li>
+      </ul>
+
+      <h3>付款结果</h3>
+      <table>
+        <thead><tr><th>情况</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>一次付够</td><td>延期生效。还款日改到新日期，催收和还款提醒按新日期安排。</td></tr>
+          <tr><td>付多了</td><td>延期仍生效。多出来的钱进入溢缴，用户需要走现有退款申请。</td></tr>
+          <tr><td>付少了，或拆成几笔付</td><td>延期不生效。已到账的钱按普通还款处理，不收延期费，也不占用延期次数。</td></tr>
+          <tr><td>过期后才付，或先还了普通还款</td><td>延期不生效，原计划保持不变。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>生效之后</h3>
+      <ul>
+        <li>用户不能撤回，也不能改回原来的还款日。</li>
+        <li>当期不再算逾期。延期前已经发生过的逾期会留存，给风险和复借继续看。</li>
+        <li>延期费生效后不退。</li>
+        <li>客服后台能看到这笔借款是否延期、延了几天、收了多少延期费、何时生效。</li>
+      </ul>
+    </section>
+
+    <section id="accept">
+      <h2>2. 上线后会看到什么</h2>
+
+      <h3>App</h3>
+      <div class="shots">
+        <figure class="shot phone">
+          <img src="extension-acceptance/bill-entry.jpg" alt="账单页入口" />
+          <figcaption>账单页入口</figcaption>
+        </figure>
+        <figure class="shot phone">
+          <img src="extension-acceptance/repay-entry.jpg" alt="还款详情页入口" />
+          <figcaption>还款详情页入口</figcaption>
+        </figure>
+        <figure class="shot phone">
+          <img src="extension-acceptance/change-due-date.jpg" alt="延期主页" />
+          <figcaption>延期主页</figcaption>
+        </figure>
+        <figure class="shot phone">
+          <img src="extension-acceptance/plan-after.jpg" alt="延期成功后的还款计划" />
+          <figcaption>延期成功后的还款计划</figcaption>
+        </figure>
+        <figure class="shot phone">
+          <img src="extension-acceptance/success-push.jpg" alt="延期成功通知" />
+          <figcaption>延期成功通知</figcaption>
+        </figure>
+        <figure class="shot phone">
+          <img src="extension-acceptance/history.jpg" alt="延期支付记录" />
+          <figcaption>Successful history。成功入账的记录区分 Repayment 和 Extend。</figcaption>
+        </figure>
+      </div>
+
+      <h3>Backend</h3>
+      <p>客服在资产信息里能直接看到这笔借款有没有延期。未延期时，延期天数、延期费、生效时间显示为横线；延期后展示具体值，债务明细里被改过的期次能看到原应还时间。</p>
+      <div class="shots one">
+        <figure class="shot">
+          <img src="extension-acceptance/backend-before.png" alt="同一笔借款延期前" />
+          <figcaption>同一笔借款延期前</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="extension-acceptance/backend-after.png" alt="延期后" />
+          <figcaption>延期后</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="gray">
+      <h2>3. 上线后先小范围推名单</h2>
+      <p>测试环境只能提供名单，模拟不了真实推送。阿里云无法联通测试环境：测试环境在国内，阿里云在国外，所以推送流程没法在测试环境走通。</p>
+      <p>上线方式是：功能发布到生产后，由贷后少量推送名单，在生产上做小范围验证。确认名单能到达、入口和还款日正确后，再按正常节奏放量。</p>
+
+      <h3>小范围验证时一起看</h3>
+      <ul>
+        <li>名单是否推到生产。名单内用户能看到入口，名单外用户看不到。</li>
+        <li>可选天数是否就是贷后推送的天数，新还款日是否等于原还款日加这个天数。</li>
+        <li>付款成功后，后续各期是否一起改到新还款日的同一天，当期是否只剩本金。</li>
+        <li>催收和还款提醒是否改按新还款日执行。</li>
+        <li>客服后台和成功还款记录能否区分出这笔延期。</li>
+      </ul>
+      <p class="note">灰度名单的人数、客群和延期天数由贷后确定。出现入口误展示、天数不对、付款后日期没改、或名单没推到，先停扩量。</p>
+    </section>
+
+    <section id="tables">
+      <span class="who data">面向数据分析、风险</span>
+      <h2>4. 库表改动</h2>
+      <p>这一节只说明上线后取数口径会怎么变。完整字段和示例 SQL 见同目录 <a href="defer-tables-handbook.html"><code>defer-tables-handbook.html</code></a>。生产表结构以 DBA 审批后的脚本为准。</p>
+
+      <h3>先记住的口径</h3>
+      <ul>
+        <li>延期成功只看 <code>listing.tb_loan_debt_defer_record.defer_status = 'S'</code>。待支付、到账处理中都不算成功。</li>
+        <li>一次申请会按被改期次写多条记录，共用同一个 <code>defer_flow_no</code>。统计成功次数要按流水号去重，不能按记录条数计。</li>
+        <li>延期生效后，<code>tb_loan_debt.due_date</code> 会改成新日期。用 “due_date + 实际还款时间” 反推延期前逾期，会把历史逾期算没。延期前逾期看延期记录里的快照。</li>
+        <li>原应还日保留在延期记录的 <code>old_due_date</code>。分析原还款日口径时，不要只读当前 <code>due_date</code>。</li>
+        <li>名单推送的延期天数已经由贷后处理逾期。系统落表的新还款日，按原应还日加这个天数计算。后续各期跟首期新还款日的“日”走，各期实际挪动的天数可以不同。</li>
+        <li>失败、超时的申请也会落表，便于核对少付、过期，不应当成成功延期。</li>
+      </ul>
+
+      <h3>表怎么变</h3>
+      <table>
+        <thead><tr><th>库表</th><th>变更</th><th>取数时怎么用</th></tr></thead>
+        <tbody>
+          <tr><td><code>listing.tb_loan_debt_defer_record</code></td><td>新增，核心事实表</td><td>每次申请、每个被改期次一条。含状态、延期天数、改期前后日期、费用快照、逾期快照。</td></tr>
+          <tr><td><code>listing.tb_repay_prepayment_invoice</code></td><td>新增</td><td>一次申请一张预支付单。<code>relate_biz_no</code> 等于延期流水号。</td></tr>
+          <tr><td><code>listing.tb_repay_prepayment_invoice_detail</code></td><td>新增</td><td>应付科目明细。延期费科目为 <code>detail_fee_type = 7</code>。失效明细状态为 4。</td></tr>
+          <tr><td><code>listing.tb_repayment_slave_order_fee</code></td><td>新增</td><td>分账科目。<code>fee_type = 7</code> 为延期费。</td></tr>
+          <tr><td><code>listing.tb_debt_defer_factor</code></td><td>新增</td><td>产品规则：次数上限、日费率、计费基数。</td></tr>
+          <tr><td><code>listing.tb_repayment_slave_order</code></td><td>既有表，写入变化</td><td><code>relate_data</code> 增加 <code>deferFee</code>。大数据取延期专项费看这个字段。</td></tr>
+          <tr><td><code>listing.tb_loan_debt</code></td><td>既有表，成功后更新</td><td>目标期次更新 <code>due_date</code>、逾期字段和 <code>delay_count</code>。借款编号、本金、期次不变。</td></tr>
+          <tr><td><code>phl_ppl.tb_ofw_user_extension_list</code></td><td>名单表</td><td>DataHub 推送的可延期人群及延期天数。前台据此展示入口。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>风险和分析建议改看的字段</h3>
+      <table>
+        <thead><tr><th>问题</th><th>口径</th></tr></thead>
+        <tbody>
+          <tr><td>这笔借款有没有延期成功</td><td>该 listing 是否存在 <code>defer_status = 'S'</code> 的记录。</td></tr>
+          <tr><td>延了几天</td><td>同一申请各期 <code>defer_day</code> 相同，表示本次贷后推送、用户选用的延期天数。各期实际挪动天数看 <code>actual_defer_day</code>。后续期次按首期新还款日的“日”逐月后移，各期可以不同。</td></tr>
+          <tr><td>延期费收了多少</td><td>成功申请看延期记录 <code>defer_fee</code>。分账核对用 <code>fee_type = 7</code>；汇总取数用 <code>relate_data.deferFee</code>。</td></tr>
+          <tr><td>用户实际付了多少</td><td><code>defer_amount</code> 是封顶后的应付总额；<code>original_defer_amount</code> 是封顶前报价。</td></tr>
+          <tr><td>延期前逾期多久</td><td><code>overdue_day</code> 是该期次延期前逾期天数；<code>listing_max_overdue_day</code> 是整个标的延期前最大逾期天数，只作快照审计，不参与计费。</td></tr>
+          <tr><td>DPD、逾期标签还能否直接用 due_date</td><td>系统催收和当前逾期按新的 <code>due_date</code>。需要还原延期前表现时，用延期记录的原应还日和逾期快照，并单独标记是否延期。</td></tr>
+          <tr><td>顺延的后续期次为什么费用是 0</td><td>费用快照只留在当前收费期次，顺延期次的费用字段会清零。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>状态值</h3>
+      <p>延期记录 <code>defer_status</code>：I 初始，P 待支付，RP 到账处理中，S 成功，D 超时失效，F 失败。预支付单 <code>invoice_status</code>：WP 待支付，RP 还款中，S 结清，D 失效。到账不等于延期成功，只有改期完成才是 S。</p>
+      <p class="note">大盘逾期仍可继续看。延期客户建议单独列出延期比例，避免还款日后移后，把延期前后的逾期表现混在一起。</p>
+    </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,700 @@
+<title>OFW 延期库表取数手册</title>
+<meta name="claude:search" content="OFW 菲律宾延期（展期）方案的数据库表取数手册：列出延期涉及的库、表、字段与取数 SQL，附表间数据流转路径、领域模型图和延期单/预支付单状态机。供产品、数据分析、风险与业务取数使用，也称作延期表改动说明或 defer 取数文档。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 单栏手册，粘性导航 + 分域着色（域色取自设计文档领域图） */
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --fg: #21262f;
+  --muted: #5d6570;
+  --line: #e2dfd7;
+  --accent: #24747a;
+  --loan: #5b67c9;
+  --debt: #24747a;
+  --repay: #b06f1f;
+  --new: #c0393c;
+  --alter: #b07a1f;
+  --reuse: #5d6570;
+  --code-bg: #1e2630;
+  --code-fg: #d9e3ee;
+  --code-key: #8fd3d6;
+  --chip: #eceae4;
+  --tint: #f0eee8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14181d;
+    --surface: #1b2128;
+    --fg: #e7e5e0;
+    --muted: #99a2ac;
+    --line: #2b333c;
+    --accent: #57b7ba;
+    --loan: #96a0ea;
+    --debt: #57b7ba;
+    --repay: #e2a661;
+    --new: #ee8083;
+    --alter: #e0b268;
+    --reuse: #99a2ac;
+    --code-bg: #10151c;
+    --code-fg: #ccd7e2;
+    --code-key: #7fd0d3;
+    --chip: #232b33;
+    --tint: #20262d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14181d;
+  --surface: #1b2128;
+  --fg: #e7e5e0;
+  --muted: #99a2ac;
+  --line: #2b333c;
+  --accent: #57b7ba;
+  --loan: #96a0ea;
+  --debt: #57b7ba;
+  --repay: #e2a661;
+  --new: #ee8083;
+  --alter: #e0b268;
+  --reuse: #99a2ac;
+  --code-bg: #10151c;
+  --code-fg: #ccd7e2;
+  --code-key: #7fd0d3;
+  --chip: #232b33;
+  --tint: #20262d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.75 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--bg);
+}
+.wrap { max-width: 1060px; margin-inline: auto; }
+a { color: var(--accent); }
+.mono { font-family: "JetBrains Mono", Consolas, monospace; }
+
+/* ---------- header & nav ---------- */
+header.hero { padding-block: 44px 20px; }
+.eyebrow { font-family: "JetBrains Mono", monospace; font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+h1 { font-size: clamp(26px, 4.5vw, 36px); line-height: 1.25; margin: 0 0 10px; font-weight: 700; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; max-width: 70ch; }
+.metarow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.metachip { font-size: 12px; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 3px 12px; }
+nav.toc {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9;
+  background: var(--bg); border-block: 1px solid var(--line);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding: 10px max(16px, env(safe-area-inset-left, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  display: flex; gap: 4px 18px; flex-wrap: wrap;
+}
+nav.toc a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 2px 0; }
+nav.toc a:hover { color: var(--accent); }
+nav.toc .padr { padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* ---------- sections ---------- */
+section { padding-block: 40px 8px; }
+h2 { font-size: 21px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; }
+h2 .no { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--accent); }
+.lede { color: var(--muted); margin: 0 0 20px; max-width: 78ch; }
+h3 { font-size: 16.5px; margin: 30px 0 10px; }
+h3 .dom { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+.d-loan { background: var(--loan); } .d-debt { background: var(--debt); } .d-repay { background: var(--repay); } .d-fe { background: var(--muted); }
+
+/* ---------- tables ---------- */
+.tblwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+th { font-size: 12px; color: var(--muted); font-weight: 500; background: var(--tint); white-space: nowrap; }
+td.tname { font-family: "JetBrains Mono", monospace; font-size: 12.5px; white-space: nowrap; }
+
+/* ---------- badges & chips ---------- */
+.tag { display: inline-block; font-size: 11px; font-weight: 500; border-radius: 4px; padding: 1px 7px; white-space: nowrap; vertical-align: 1px; }
+.t-new { color: var(--new); border: 1px solid var(--new); }
+.t-alter { color: var(--alter); border: 1px solid var(--alter); }
+.t-reuse { color: var(--reuse); border: 1px solid var(--reuse); }
+.t-fe { color: var(--debt); border: 1px solid var(--debt); }
+.tchip {
+  display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 12px;
+  background: var(--chip); border-radius: 5px; padding: 1px 8px; margin: 2px 4px 2px 0; white-space: nowrap;
+}
+.tchip.hot { color: var(--new); background: transparent; border: 1px dashed var(--new); }
+
+/* ---------- figures ---------- */
+.fig { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px; overflow-x: auto; }
+.fig svg { width: 100%; height: auto; display: block; }
+.figcap { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+.legend .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.figs2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .figs2 { grid-template-columns: 1fr; } }
+
+/* ---------- flow ---------- */
+.flow { list-style: none; margin: 8px 0 0; padding: 0; }
+.flow li { position: relative; padding: 0 0 26px 46px; border-left: 2px solid var(--line); margin-left: 15px; }
+.flow li:last-child { border-left-color: transparent; padding-bottom: 4px; }
+.flow .node {
+  position: absolute; left: -16px; top: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--accent); color: var(--accent);
+  font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+.flow h4 { margin: 2px 0 6px; font-size: 15px; }
+.flow p { margin: 6px 0; color: var(--muted); font-size: 13.5px; }
+.flow .writes { margin-top: 8px; }
+.flow .writes .lbl { font-size: 11.5px; color: var(--muted); letter-spacing: .08em; }
+.st { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--accent); }
+
+/* ---------- sql ---------- */
+.sqlcard { margin: 12px 0 4px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.sqlhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--tint); padding: 6px 12px; }
+.sqlhead .cap { font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copy { flex: none; font-size: 11.5px; font-family: inherit; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+.copy:hover { color: var(--accent); border-color: var(--accent); }
+.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+pre.sql { margin: 0; background: var(--code-bg); color: var(--code-fg); overflow-x: auto; padding: 11px 14px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 12.5px; line-height: 1.7; }
+pre.sql .c { color: #7d8b99; }
+pre.sql .k { color: var(--code-key); }
+
+/* ---------- notes ---------- */
+.note { border-left: 3px solid var(--accent); background: var(--tint); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 13.5px; color: var(--muted); margin: 14px 0; }
+.note b { color: var(--fg); }
+dl.fd { display: grid; grid-template-columns: max-content 1fr; gap: 5px 18px; margin: 10px 0 4px; font-size: 13.5px; }
+dl.fd dt { font-family: "JetBrains Mono", monospace; font-size: 12.5px; color: var(--accent); white-space: nowrap; }
+dl.fd dd { margin: 0; color: var(--muted); }
+dl.fd .grp { font-size: 11.5px; letter-spacing: .1em; color: var(--fg); font-weight: 700; grid-column: 1 / -1; margin-top: 6px; }
+footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 620px) { dl.fd { grid-template-columns: 1fr; } }
+</style>
+</head>
+
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">PH · OFW Extension Payment</p>
+  <h1>OFW 延期库表取数手册</h1>
+  <p class="sub">延期（展期）方案涉及的全部库表、字段与取数 SQL，附表间数据流转路径、领域模型图与状态机。面向产品、数据分析、风险与业务取数。</p>
+  <div class="metarow">
+    <span class="metachip">任务 11-10-ofw-loan-extension-asset-design</span>
+    <span class="metachip">整理日期 2026-12-21</span>
+    <span class="metachip">口径来源 design.md §2/§3/§5</span>
+    <span class="metachip">测试库 fat-51.mysql.ppdaidb.com:3408</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <span class="padr" style="display:flex;gap:4px 18px;flex-wrap:inherit">
+    <a href="#overview">库表总览</a>
+    <a href="#domain">领域模型</a>
+    <a href="#flow">数据流转</a>
+    <a href="#fields">字段与 SQL</a>
+    <a href="#status">状态机</a>
+    <a href="#cookbook">取数速查</a>
+  </span>
+</nav>
+
+<!-- ================= 1 总览 ================= -->
+<section id="overview">
+  <h2><span class="no">01</span>库表总览</h2>
+  <p class="lede">延期方案共涉及 <b>8 张表</b>：5 张新增、2 张既有表结构变更（注释订正）、2 张既有表仅写入口径变化，另有前台白名单表 1 张。所有资产/还款表均在 <span class="mono">listing</span> 库。</p>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>域</th><th>库.表</th><th>变更</th><th>用途 / 取数要点</th></tr></thead>
+      <tbody>
+        <tr><td><span class="dom d-debt"></span>债务域</td><td class="tname">listing.tb_debt_defer_factor</td><td><span class="tag t-new">新增表</span></td><td>产品延期配置因子：准入、天数、费率、次数上限等规则</td></tr>
+        <tr><td><span class="dom d-debt"></span>债务域</td><td class="tname">listing.tb_loan_debt_defer_record</td><td><span class="tag t-new">新增表</span> <span class="tag t-alter">ALTER</span></td><td><b>核心取数表</b>。每目标期次一条；一次申请 N 条共用 <span class="mono">defer_flow_no</span>；ALTER：<span class="mono">defer_flow_no</span> varchar(32)→64、唯一键降级为普通索引</td></tr>
+        <tr><td><span class="dom d-repay"></span>还款域</td><td class="tname">listing.tb_repay_prepayment_invoice</td><td><span class="tag t-new">新增表</span> <span class="tag t-alter">注释订正</span></td><td>延期预支付单，每次申请一张；<span class="mono">invoice_type</span> 注释 DELAY→DEFER</td></tr>
+        <tr><td><span class="dom d-repay"></span>还款域</td><td class="tname">listing.tb_repay_prepayment_invoice_detail</td><td><span class="tag t-new">新增表</span> <span class="tag t-alter">注释订正</span></td><td>预支付单科目明细；启用新状态 <span class="mono">detail_status=4</span>、新科目 <span class="mono">detail_fee_type=7</span></td></tr>
+        <tr><td><span class="dom d-repay"></span>还款域</td><td class="tname">listing.tb_repayment_slave_order_fee</td><td><span class="tag t-new">新增表</span></td><td>还款订单分账明细科目表，延期费按 <span class="mono">fee_type=7</span> 独立分账</td></tr>
+        <tr><td><span class="dom d-repay"></span>还款域</td><td class="tname">listing.tb_repayment_slave_order</td><td><span class="tag t-reuse">复用字段</span></td><td>既有 <span class="mono">relate_data</span> 新增 JSON 属性 <span class="mono">deferFee</span> —— <b>大数据取延期专项费入口</b></td></tr>
+        <tr><td><span class="dom d-debt"></span>债务域</td><td class="tname">listing.tb_loan_debt</td><td><span class="tag t-reuse">业务写入</span></td><td>延期成功后更新目标期次 <span class="mono">due_date</span>、逾期字段、<span class="mono">delay_count</span>；原应还日由延期记录 <span class="mono">old_due_date</span> 保护</td></tr>
+        <tr><td><span class="dom d-fe"></span>名单域</td><td class="tname">phl_ppl.tb_ofw_user_extension_list</td><td><span class="tag t-fe">前台维护</span></td><td>T+1 准入白名单及名单天数，前台写入，资产只读校验</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Calc 站 <span class="mono">tb_calc_repayment_schedule_factor</span> 走 tt2 发布线，<b>不涉及表结构变更</b>。5 张新表测试库已存在，生产 DDL 按 DBA 审批执行；ALTER 脚本 <span class="mono">defer-ddl-alter.sql</span> 发布前需补齐并与 DBA 核对。</p>
+</section>
+
+<!-- ================= 2 领域模型 ================= -->
+<section id="domain">
+  <h2><span class="no">02</span>领域模型（设计文档原图）</h2>
+  <p class="lede">红框为延期方案新增表，灰框为既有表；三个虚线域分别为借款域、债务域、还款域。一次 listing 延期申请生成 N 条延期记录和一张预支付单，不另建申请表。</p>
+  <figure class="fig" style="margin:0">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1510 1640" role="img" aria-label="OFW 延期领域模型图"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#555"/></marker></defs><rect width="1510" height="1640" fill="white"/><g font-family="Microsoft YaHei, sans-serif">
+<ellipse cx="485" cy="140" rx="190" ry="95" fill="white" stroke="#6174d4" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="185" y="65" text-anchor="start" font-size="20" fill="#6174d4">借款域</text>
+<ellipse cx="650" cy="505" rx="560" ry="220" fill="white" stroke="#49afb3" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="135" y="310" text-anchor="start" font-size="20" fill="#49afb3">债务域</text>
+<ellipse cx="755" cy="1195" rx="735" ry="405" fill="white" stroke="#dfa15e" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="155" y="830" text-anchor="start" font-size="20" fill="#dfa15e">还款域</text>
+<path d="M485 175 C485 240 625 235 625 320" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M485 175 C480 345 345 585 495 605" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M625 415 C625 460 675 470 675 555" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="626.0" y="460" width="68" height="21" fill="white"/>
+<text x="660" y="475" text-anchor="middle" font-size="14" fill="#444">申请延期</text>
+<path d="M750 355 C950 350 1025 435 1025 535" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M850 625 C950 650 1025 650 1025 630" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="902.0" y="650" width="96" height="21" fill="white"/>
+<text x="950" y="665" text-anchor="middle" font-size="14" fill="#444">改期前后日志</text>
+<path d="M675 700 C675 755 730 765 730 840" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="672.0" y="760" width="96" height="21" fill="white"/>
+<text x="720" y="775" text-anchor="middle" font-size="14" fill="#444">预支付单关联</text>
+<path d="M730 950 C730 995 665 1030 665 1080" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="612.0" y="1000" width="96" height="21" fill="white"/>
+<text x="660" y="1015" text-anchor="middle" font-size="14" fill="#444">创建科目明细</text>
+<path d="M730 950 C730 1010 1015 945 1085 955" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="802.0" y="980" width="96" height="21" fill="white"/>
+<text x="850" y="995" text-anchor="middle" font-size="14" fill="#444">预支付单付款</text>
+<path d="M1125 990 L1125 1080" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1126.0" y="1025" width="68" height="21" fill="white"/>
+<text x="1160" y="1040" text-anchor="middle" font-size="14" fill="#444">还款分配</text>
+<path d="M1080 1170 C1080 1240 925 1240 925 1300" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="976.0" y="1225" width="68" height="21" fill="white"/>
+<text x="1010" y="1240" text-anchor="middle" font-size="14" fill="#444">分配明细</text>
+<path d="M1115 1170 C1115 1240 1320 1240 1320 1325" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1221.0" y="1245" width="68" height="21" fill="white"/>
+<text x="1255" y="1260" text-anchor="middle" font-size="14" fill="#444">分配明细</text>
+<path d="M495 380 C220 385 240 1335 810 1350" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="286" y="1070" width="88" height="26" fill="white"/>
+<text x="330" y="1089" text-anchor="middle" font-size="16" fill="#444">分配核销</text>
+<path d="M750 355 C1390 345 1435 1180 1435 1325" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1326.0" y="825" width="68" height="21" fill="white"/>
+<text x="1360" y="840" text-anchor="middle" font-size="14" fill="#444">分配核销</text>
+<path d="M665 1220 C665 1530 1260 1580 1300 1475" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="831.0" y="1440" width="68" height="21" fill="white"/>
+<text x="865" y="1455" text-anchor="middle" font-size="14" fill="#444">分配核销</text>
+<rect x="360" y="100" width="250" height="75" rx="4" fill="white" stroke="#454b52" stroke-width="1.6"/><line x1="360" y1="152" x2="610" y2="152" stroke="#454b52"/>
+<text x="485.0" y="121" text-anchor="middle" font-size="16" fill="#454b52">借款记录</text>
+<text x="485.0" y="142" text-anchor="middle" font-size="14" fill="#454b52">tb_loan_list</text>
+<rect x="495" y="320" width="255" height="95" rx="4" fill="white" stroke="#454b52" stroke-width="1.6"/><line x1="495" y1="372" x2="750" y2="372" stroke="#454b52"/>
+<text x="622.5" y="341" text-anchor="middle" font-size="16" fill="#454b52">债务记录</text>
+<text x="622.5" y="362" text-anchor="middle" font-size="14" fill="#454b52">tb_loan_debt</text>
+<text x="507" y="395" text-anchor="start" font-size="14" fill="#454b52">listing_id</text>
+<rect x="710" y="425" width="260" height="90" rx="4" fill="white" stroke="#ff4d4f" stroke-width="1.6"/><line x1="710" y1="477" x2="970" y2="477" stroke="#ff4d4f"/>
+<text x="840.0" y="446" text-anchor="middle" font-size="16" fill="#ff4d4f">产品延期配置因素</text>
+<text x="840.0" y="467" text-anchor="middle" font-size="14" fill="#ff4d4f">tb_debt_defer_factor</text>
+<rect x="495" y="555" width="355" height="145" rx="4" fill="white" stroke="#ff4d4f" stroke-width="1.6"/><line x1="495" y1="607" x2="850" y2="607" stroke="#ff4d4f"/>
+<text x="672.5" y="576" text-anchor="middle" font-size="16" fill="#ff4d4f">债务延期记录</text>
+<text x="672.5" y="597" text-anchor="middle" font-size="14" fill="#ff4d4f" textLength="325" lengthAdjust="spacingAndGlyphs">tb_loan_debt_defer_record</text>
+<text x="507" y="630" text-anchor="start" font-size="14" fill="#ff4d4f">listing_id / debt_id</text>
+<text x="507" y="651" text-anchor="start" font-size="14" fill="#ff4d4f">prepayment_invoice_id</text>
+<text x="507" y="672" text-anchor="start" font-size="14" fill="#ff4d4f">pre_debt_log_id / post_debt_log_id</text>
+<rect x="900" y="535" width="250" height="95" rx="4" fill="white" stroke="#454b52" stroke-width="1.6"/><line x1="900" y1="587" x2="1150" y2="587" stroke="#454b52"/>
+<text x="1025.0" y="556" text-anchor="middle" font-size="16" fill="#454b52">债务变更记录</text>
+<text x="1025.0" y="577" text-anchor="middle" font-size="14" fill="#454b52">tb_loan_debt_log</text>
+<text x="912" y="610" text-anchor="start" font-size="14" fill="#454b52">debt_id</text>
+<rect x="550" y="840" width="360" height="110" rx="4" fill="white" stroke="#ff4d4f" stroke-width="1.6"/><line x1="550" y1="892" x2="910" y2="892" stroke="#ff4d4f"/>
+<text x="730.0" y="861" text-anchor="middle" font-size="16" fill="#ff4d4f">预支付单</text>
+<text x="730.0" y="882" text-anchor="middle" font-size="14" fill="#ff4d4f" textLength="330" lengthAdjust="spacingAndGlyphs">tb_repay_prepayment_invoice</text>
+<text x="562" y="915" text-anchor="start" font-size="14" fill="#ff4d4f">relate_biz_no</text>
+<text x="562" y="936" text-anchor="start" font-size="14" fill="#ff4d4f">repay_info（包含 repay_id）</text>
+<rect x="1000" y="915" width="250" height="75" rx="4" fill="white" stroke="#454b52" stroke-width="1.6"/><line x1="1000" y1="967" x2="1250" y2="967" stroke="#454b52"/>
+<text x="1125.0" y="936" text-anchor="middle" font-size="16" fill="#454b52">还款记录</text>
+<text x="1125.0" y="957" text-anchor="middle" font-size="14" fill="#454b52">tb_repay_record</text>
+<rect x="480" y="1080" width="370" height="140" rx="4" fill="white" stroke="#ff4d4f" stroke-width="1.6"/><line x1="480" y1="1132" x2="850" y2="1132" stroke="#ff4d4f"/>
+<text x="665.0" y="1101" text-anchor="middle" font-size="16" fill="#ff4d4f">预支付单明细</text>
+<text x="665.0" y="1122" text-anchor="middle" font-size="14" fill="#ff4d4f" textLength="340" lengthAdjust="spacingAndGlyphs">tb_repay_prepayment_invoice_detail</text>
+<text x="492" y="1155" text-anchor="start" font-size="14" fill="#ff4d4f">prepayment_invoice_id</text>
+<text x="492" y="1176" text-anchor="start" font-size="14" fill="#ff4d4f">detail_fee_type / fee_type_biz_id</text>
+<text x="492" y="1197" text-anchor="start" font-size="14" fill="#ff4d4f">detail_amount</text>
+<rect x="980" y="1080" width="290" height="90" rx="4" fill="white" stroke="#454b52" stroke-width="1.6"/><line x1="980" y1="1132" x2="1270" y2="1132" stroke="#454b52"/>
+<text x="1125.0" y="1101" text-anchor="middle" font-size="16" fill="#454b52">还款分配记录</text>
+<text x="1125.0" y="1122" text-anchor="middle" font-size="14" fill="#454b52" textLength="260" lengthAdjust="spacingAndGlyphs">tb_repayment_master_order</text>
+<text x="992" y="1155" text-anchor="start" font-size="14" fill="#454b52">confirm_id</text>
+<rect x="810" y="1300" width="290" height="115" rx="4" fill="white" stroke="#454b52" stroke-width="1.6"/><line x1="810" y1="1352" x2="1100" y2="1352" stroke="#454b52"/>
+<text x="955.0" y="1321" text-anchor="middle" font-size="16" fill="#454b52">还款分配主明细</text>
+<text x="955.0" y="1342" text-anchor="middle" font-size="14" fill="#454b52" textLength="260" lengthAdjust="spacingAndGlyphs">tb_repayment_slave_order</text>
+<text x="822" y="1375" text-anchor="start" font-size="14" fill="#454b52">master_order_id</text>
+<text x="822" y="1396" text-anchor="start" font-size="14" fill="#454b52">debt_id</text>
+<rect x="1155" y="1325" width="335" height="150" rx="4" fill="white" stroke="#ff4d4f" stroke-width="1.6"/><line x1="1155" y1="1377" x2="1490" y2="1377" stroke="#ff4d4f"/>
+<text x="1322.5" y="1346" text-anchor="middle" font-size="16" fill="#ff4d4f">还款订单科目明细</text>
+<text x="1322.5" y="1367" text-anchor="middle" font-size="14" fill="#ff4d4f" textLength="305" lengthAdjust="spacingAndGlyphs">tb_repayment_slave_order_fee</text>
+<text x="1167" y="1400" text-anchor="start" font-size="14" fill="#ff4d4f">master_order_id</text>
+<text x="1167" y="1421" text-anchor="start" font-size="14" fill="#ff4d4f">biz_id / slave_type</text>
+<text x="1167" y="1442" text-anchor="start" font-size="14" fill="#ff4d4f">fee_type / slave_amount</text>
+<g font-size="16" fill="#444" text-anchor="middle">
+<rect x="496.0" y="194" width="18" height="22" fill="white"/><text x="505" y="211">1</text>
+<rect x="598.0" y="284" width="18" height="22" fill="white"/><text x="607" y="301">n</text>
+<rect x="617.0" y="427" width="18" height="22" fill="white"/><text x="626" y="444">1</text>
+<rect x="654.0" y="516" width="40" height="22" fill="white"/><text x="674" y="533">0..n</text>
+<rect x="787.0" y="367" width="18" height="22" fill="white"/><text x="796" y="384">1</text>
+<rect x="1002.0" y="490" width="18" height="22" fill="white"/><text x="1011" y="507">n</text>
+<rect x="873.0" y="628" width="18" height="22" fill="white"/><text x="882" y="645">1</text>
+<rect x="991.0" y="628" width="18" height="22" fill="white"/><text x="1000" y="645">2</text>
+<rect x="670.0" y="709" width="18" height="22" fill="white"/><text x="679" y="726">1</text>
+<rect x="722.0" y="805" width="18" height="22" fill="white"/><text x="731" y="822">1</text>
+<rect x="710.0" y="961" width="18" height="22" fill="white"/><text x="719" y="978">1</text>
+<rect x="653.0" y="1043" width="18" height="22" fill="white"/><text x="662" y="1060">n</text>
+<rect x="759.0" y="952" width="18" height="22" fill="white"/><text x="768" y="969">1</text>
+<rect x="966.0" y="935" width="18" height="22" fill="white"/><text x="975" y="952">n</text>
+<rect x="1131.0" y="997" width="18" height="22" fill="white"/><text x="1140" y="1014">1</text>
+<rect x="1131.0" y="1044" width="18" height="22" fill="white"/><text x="1140" y="1061">1</text>
+<rect x="1053.0" y="1187" width="18" height="22" fill="white"/><text x="1062" y="1204">1</text>
+<rect x="935.0" y="1264" width="18" height="22" fill="white"/><text x="944" y="1281">n</text>
+<rect x="1142.0" y="1190" width="18" height="22" fill="white"/><text x="1151" y="1207">1</text>
+<rect x="1311.0" y="1288" width="18" height="22" fill="white"/><text x="1320" y="1305">n</text>
+</g></g></svg>
+  </figure>
+  <div class="legend">
+    <span><span class="sw" style="border:2px solid #ff4d4f"></span>延期方案新增表</span>
+    <span><span class="sw" style="border:2px solid #454b52"></span>既有表</span>
+    <span><span class="sw" style="border:2px dashed #6174d4"></span>借款域</span>
+    <span><span class="sw" style="border:2px dashed #49afb3"></span>债务域</span>
+    <span><span class="sw" style="border:2px dashed #dfa15e"></span>还款域</span>
+  </div>
+
+  <h3>表关联清单（数据流向）</h3>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>起点</th><th>终点</th><th>关联方式</th></tr></thead>
+      <tbody>
+        <tr><td class="tname">tb_loan_list</td><td class="tname">tb_loan_debt</td><td>包含债务期次（listing_id / list_id）</td></tr>
+        <tr><td class="tname">tb_loan_list</td><td class="tname">tb_loan_debt_defer_record</td><td>listing_id 关联</td></tr>
+        <tr><td class="tname">tb_loan_debt</td><td class="tname">tb_loan_debt_defer_record</td><td>debt_id 关联</td></tr>
+        <tr><td class="tname">tb_loan_debt</td><td class="tname">tb_loan_debt_log</td><td>debt_id 关联</td></tr>
+        <tr><td class="tname">tb_loan_debt_defer_record</td><td class="tname">tb_loan_debt_log</td><td>pre_debt_log_id / post_debt_log_id</td></tr>
+        <tr><td class="tname">tb_loan_debt_defer_record</td><td class="tname">tb_repay_prepayment_invoice</td><td>prepayment_invoice_id 关联</td></tr>
+        <tr><td class="tname">tb_repay_prepayment_invoice</td><td class="tname">tb_repay_prepayment_invoice_detail</td><td>prepayment_invoice_id 关联</td></tr>
+        <tr><td class="tname">tb_repay_prepayment_invoice</td><td class="tname">tb_repay_record</td><td>repay_info 内 repay_id 关联</td></tr>
+        <tr><td class="tname">tb_repay_record</td><td class="tname">tb_repayment_master_order</td><td>还款分配业务关系，不新增关联字段</td></tr>
+        <tr><td class="tname">tb_repayment_master_order</td><td class="tname">tb_repayment_slave_order</td><td>master_order_id 关联</td></tr>
+        <tr><td class="tname">tb_repayment_master_order</td><td class="tname">tb_repayment_slave_order_fee</td><td>master_order_id 关联</td></tr>
+        <tr><td class="tname">tb_loan_debt</td><td class="tname">tb_repayment_slave_order</td><td>debt_id 关联</td></tr>
+        <tr><td class="tname">tb_loan_debt</td><td class="tname">tb_repayment_slave_order_fee</td><td>slave_type=DEBT，biz_id 对应债务</td></tr>
+        <tr><td class="tname">tb_repay_prepayment_invoice_detail</td><td class="tname">tb_repayment_slave_order_fee</td><td>slave_type=INVOICE_DETAIL，biz_id 对应明细</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= 3 数据流转 ================= -->
+<section id="flow">
+  <h2><span class="no">03</span>表间数据流转路径</h2>
+  <p class="lede">按业务阶段列出每一步「谁写哪张表、写什么字段、状态如何迁移」。红虚线框 = 新增表。</p>
+
+  <ol class="flow">
+    <li>
+      <span class="node">0</span>
+      <h4>前置数据（延期不写表）</h4>
+      <p>白名单与产品配置先行：前台 T+1 写入白名单；运营在因子表配置产品规则。<span class="mono">/debtDefer/check</span>、<span class="mono">/trial</span> 只读校验，不产生延期数据。</p>
+      <div class="writes"><span class="lbl">读取</span><br>
+        <span class="tchip">phl_ppl.tb_ofw_user_extension_list</span><span class="tchip">listing.tb_debt_defer_factor</span><span class="tchip">listing.tb_loan_debt（owing_principal 等）</span>
+      </div>
+    </li>
+    <li>
+      <span class="node">1</span>
+      <h4>提交申请 <span class="mono" style="font-size:12px">POST /debtDefer/apply</span></h4>
+      <p>listing 级互斥查重 → 重新六项资格校验并重新试算 → 生成一个申请流水 <span class="mono">defer_flow_no</span>（listingId#锚定debtId#申请时刻）。</p>
+      <div class="writes"><span class="lbl">写入</span><br>
+        <span class="tchip hot">tb_loan_debt_defer_record</span> N 条，defer_status <span class="st">I→P</span>，落 old/new_due_date、费用快照<br>
+        <span class="tchip hot">tb_repay_prepayment_invoice</span> 1 张，relate_biz_no=defer_flow_no，invoice_status <span class="st">WP</span><br>
+        <span class="tchip hot">tb_repay_prepayment_invoice_detail</span> 1–4 条（当期利息/服务费/罚息/延期费，仅金额&gt;0 科目）<br>
+        成功后回填延期记录的 <span class="mono">prepayment_invoice_id / prepayment_invoice_no</span>
+      </div>
+    </li>
+    <li>
+      <span class="node">2</span>
+      <h4>支付（资产不写表）</h4>
+      <p>前台选渠道 → Cashier 建单（业务单号 = 延期单号）→ 展示还款码等待付款。还款码有效期由支付侧管理，旧码不转绑新申请。</p>
+      <div class="writes"><span class="lbl">外部</span><br>
+        <span class="tchip">Cashier 订单（orgId=6301，payUsage=264）</span>
+      </div>
+    </li>
+    <li>
+      <span class="node">3</span>
+      <h4>到账（Cashier → 资产延期到账消息）</h4>
+      <p>足额到账进入处理中；首笔少付立即转失败。到账事实 ≠ 延期成功。</p>
+      <div class="writes"><span class="lbl">写入</span><br>
+        <span class="tchip">tb_repay_record</span> 还款记录（repay_id 回填进预支付单 repay_info）<br>
+        <span class="tchip hot">tb_repay_prepayment_invoice</span> WP→<span class="st">RP</span>，累计 repay_arrive_amount<br>
+        <span class="tchip hot">tb_loan_debt_defer_record</span> P→<span class="st">RP</span>，写 repay_arrive_date
+      </div>
+    </li>
+    <li>
+      <span class="node">4</span>
+      <h4>核销分账（预支付单 SETTLE）</h4>
+      <p>按延期应付金额生成费用分账明细并调用 Payment；超出延期应付的部分进用户溢缴账户（REPAYMENT_UN_FREEZEN）；消费 payment-result-notify-2 处理最终结果。</p>
+      <div class="writes"><span class="lbl">写入</span><br>
+        <span class="tchip">tb_repayment_master_order</span> 还款主单<br>
+        <span class="tchip">tb_repayment_slave_order</span> 分配明细，relate_data JSON 写 <b style="color:var(--new)">deferFee</b><br>
+        <span class="tchip hot">tb_repayment_slave_order_fee</span> 科目分账（fee_type=7 延期费；slave_type=INVOICE_DETAIL，biz_id=预支付明细 id）<br>
+        <span class="tchip hot">tb_repay_prepayment_invoice_detail</span> detail_status→1 已付、payment_amount 累计
+      </div>
+    </li>
+    <li>
+      <span class="node">5</span>
+      <h4>批量改期（全部目标期次分账成功后，Debt 本地事务）</h4>
+      <p>锁定并复核全部目标债务 → 批量改期事务：逐期次更新债务并写改期日志 → 提交延期成功 → 发布 DEBT_UPDATE（DEBT_DELAY）与延期成功通知（催收 / Co-maker 同步）。</p>
+      <div class="writes"><span class="lbl">写入</span><br>
+        <span class="tchip">tb_loan_debt</span> 目标期次 due_date=new_due_date、逾期字段重算、delay_count+1（原始应还日不覆盖）<br>
+        <span class="tchip">tb_loan_debt_log</span> 改期前后债务日志<br>
+        <span class="tchip hot">tb_loan_debt_defer_record</span> RP→<span class="st">S</span>，写 defer_finish_time、post_debt_log_id<br>
+        <span class="tchip hot">tb_repay_prepayment_invoice</span> →<span class="st">S</span> 结清
+      </div>
+    </li>
+    <li>
+      <span class="node">6</span>
+      <h4>失败与超时</h4>
+      <p>未足额/业务作废 → 延期记录 <span class="st">F</span>；超时未付 → <span class="st">D</span>（按 expire_date 严格比较）；预支付单同步置 <span class="st">D</span>。失效后迟到到账按 PH 普通还款规则处理，分账走正常科目。</p>
+      <div class="writes"><span class="lbl">写入</span><br>
+        <span class="tchip hot">tb_loan_debt_defer_record</span> →<span class="st">F / D</span>，写 defer_finish_time<br>
+        <span class="tchip hot">tb_repay_prepayment_invoice</span> →<span class="st">D</span>；明细 detail_status=4 已失效<br>
+        <span class="tchip hot">tb_repayment_slave_order_fee</span> 迟到到账按普通还款科目分账
+      </div>
+    </li>
+  </ol>
+</section>
+
+<!-- ================= 4 字段与 SQL ================= -->
+<section id="fields">
+  <h2><span class="no">04</span>字段明细与取数 SQL</h2>
+  <p class="lede">按域列出取数关心的字段；SQL 可一键复制，示例值为测试环境样例。</p>
+
+  <h3><span class="dom d-loan"></span>借款域</h3>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">借款记录（未变更，入口用）</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="c">-- prod_type=14 为 OFW 产品</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_loan_list <span class="k">WHERE</span> prod_type=14 <span class="k">AND</span> borrower_id = 17214082 <span class="k">ORDER BY</span> id <span class="k">DESC</span> <span class="k">LIMIT</span> 50;</pre></div>
+
+  <h3><span class="dom d-debt"></span>债务域</h3>
+
+  <dl class="fd">
+    <dt class="grp" style="grid-column:1/-1">tb_debt_defer_factor（新增 · 产品延期配置因素表）</dt>
+    <dt>product_code</dt><dd>产品码（如 ofw-cl）；factor_version 版本，0=默认</dd>
+    <dt>overdue_access</dt><dd>逾期是否可申请延期，1=可以</dd>
+    <dt>defer_day_option</dt><dd>延期可选天数，NULL=无限制</dd>
+    <dt>defer_times_ins_rule / defer_times_pal_rule</dt><dd>分期标 / 单期标延期成功次数上限（未配兜底 1 次）</dd>
+    <dt>defer_fee_rate</dt><dd>延期日费率（如 0.16）</dd>
+    <dt>defer_fee_base</dt><dd>计费基数，2=当期及后续期次剩余本金之和（各期取 owing_principal）</dd>
+    <dt>defer_fee_type</dt><dd>计费规则，1=基数 × 日费率 × 延期天数</dd>
+  </dl>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">产品延期配置因素表</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_debt_defer_factor <span class="k">WHERE</span> 1=1 <span class="k">AND</span> product_code = <span class="k">'ofw-cl'</span> <span class="k">ORDER BY</span> id <span class="k">DESC</span> <span class="k">LIMIT</span> 10;</pre></div>
+
+  <dl class="fd">
+    <dt class="grp" style="grid-column:1/-1">tb_loan_debt_defer_record（新增 · 债务延期记录，核心取数表）</dt>
+    <dt>user_id / listing_id / debt_id</dt><dd>用户 / 标的 / 期次关联键</dd>
+    <dt>defer_flow_no</dt><dd>延期单流水号 = listingId#锚定debtId#申请时刻；一次申请 N 条同值（无唯一索引）</dd>
+    <dt>defer_type</dt><dd>延期类型，OFW 固定写 1（listing 级顺延），不依赖默认值 0</dd>
+    <dt>defer_status</dt><dd>I 初始 / P 待支付 / RP 到账处理中 / S 延期成功 / D 超时失效 / F 失败</dd>
+    <dt>status_change_time / repay_arrive_date / defer_finish_time</dt><dd>状态变化 / 费用到账 / 终态时间</dd>
+    <dt>old_due_date / new_due_date</dt><dd>延期前后应还日（原始应还日保护）</dd>
+    <dt>defer_day</dt><dd>本次延期天数 N（贷后最终天数，已含逾期天数；同申请各期相同）</dd>
+    <dt>actual_defer_day</dt><dd>该期新旧应还日自然日差（首期=N，后续锚定首期逐月后移，各期不同）</dd>
+    <dt>overdue_day / listing_max_overdue_day</dt><dd>本期次延期前逾期天数 / 全 listing（含已结清期次）最大逾期天数，快照审计用，不参与金额计算</dd>
+    <dt>original_defer_amount / defer_amount</dt><dd>封顶前报价 / 封顶后实际应付总费用</dd>
+    <dt>defer_fee</dt><dd>延期专项费</dd>
+    <dt>defer_fee_base_type / defer_fee_base_amount / defer_interest_rate</dt><dd>费用基数类型 / 金额 / 费率（快照）</dd>
+    <dt>defer_principal / defer_interest / defer_service_fee / defer_penalty_fee / defer_tax_fee</dt><dd>仅当前收费期次保留，顺延期次清零</dd>
+    <dt>prepayment_invoice_id / prepayment_invoice_no</dt><dd>关联预支付单</dd>
+    <dt>pre_debt_log_id / post_debt_log_id</dt><dd>延期前后债务日志，关联 tb_loan_debt_log</dd>
+  </dl>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">债务延期记录</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_loan_debt_defer_record <span class="k">WHERE</span> 1=1 <span class="k">AND</span> user_id = 17214083 <span class="k">ORDER BY</span> id <span class="k">DESC</span> <span class="k">LIMIT</span> 10;
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_loan_debt_defer_record <span class="k">WHERE</span> 1=1 <span class="k">AND</span> listing_id = 34525763 <span class="k">AND</span> defer_status = <span class="k">'S'</span>;
+<span class="c">-- 按延期单流水号查一次申请的全部期次记录</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_loan_debt_defer_record <span class="k">WHERE</span> defer_flow_no = <span class="k">'34525763#64123755#20261221093000'</span>;</pre></div>
+
+  <dl class="fd">
+    <dt class="grp" style="grid-column:1/-1">tb_loan_debt（既有 · 延期成功后更新）与 tb_loan_debt_log（既有）</dt>
+    <dt>due_date / 逾期字段 / delay_count</dt><dd>延期成功后批量更新目标期次；借款编号、本金、期次不变</dd>
+    <dt>owing_principal</dt><dd>资格校验：当期为 0 拒绝延期</dd>
+    <dt>tb_loan_debt_log</dt><dd>改期前后各一条，由 pre/post_debt_log_id 关联</dd>
+  </dl>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">债务表 / 债务变更记录</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_loan_debt <span class="k">WHERE</span> 1=1 <span class="k">AND</span> product_code = <span class="k">'ofw-cl'</span> <span class="k">AND</span> list_id = <span class="k">'34525763'</span> <span class="k">ORDER BY</span> id <span class="k">DESC</span>;
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_loan_debt_log <span class="k">WHERE</span> 1=1 <span class="k">AND</span> borrower_id = 17214082 <span class="k">ORDER BY</span> 1 <span class="k">DESC</span> <span class="k">LIMIT</span> 10;</pre></div>
+
+  <h3><span class="dom d-repay"></span>还款域</h3>
+
+  <dl class="fd">
+    <dt class="grp" style="grid-column:1/-1">tb_repay_prepayment_invoice（新增 · 预支付单）</dt>
+    <dt>invoice_flow_no</dt><dd>预支付单流水号（唯一键 uniq_flow_no），申请级唯一性承载</dd>
+    <dt>relate_biz_no</dt><dd>关联业务号 = 延期单 defer_flow_no，按延期单反查入口</dd>
+    <dt>invoice_case / invoice_type</dt><dd>0=OFW 延期 / DEFER</dd>
+    <dt>invoice_status</dt><dd>I 初始 P 进行中 WP 待支付 RP 还款中 S 结清 D 失效</dd>
+    <dt>invoice_amount / repay_arrive_amount / repay_write_off_amount</dt><dd>应付 / 到账 / 核销金额</dd>
+    <dt>repay_info</dt><dd>还款信息 JSON，含 repay_id 关联 tb_repay_record</dd>
+    <dt>biz_time / finish_time / expire_time</dt><dd>业务 / 完成 / 失效时间</dd>
+  </dl>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">预支付单</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repay_prepayment_invoice <span class="k">WHERE</span> 1=1 <span class="k">AND</span> user_id = 17214082 <span class="k">ORDER BY</span> 1 <span class="k">DESC</span> <span class="k">LIMIT</span> 10;
+<span class="c">-- 按延期单号反查预支付单</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repay_prepayment_invoice <span class="k">WHERE</span> relate_biz_no = <span class="k">'34525763#64123755#20261221093000'</span>;</pre></div>
+
+  <dl class="fd">
+    <dt class="grp" style="grid-column:1/-1">tb_repay_prepayment_invoice_detail（新增 · 预支付单明细）</dt>
+    <dt>prepayment_invoice_id / user_id / fee_type_biz_id</dt><dd>预支付单 / 用户 / 目标债务 debt_id</dd>
+    <dt>detail_fee_type</dt><dd>0 本金 1 利息 2 罚息 3 逾期利息 4 服务费 5 催费 6 税费 <b style="color:var(--new)">7 延期费</b></dd>
+    <dt>detail_amount / payment_amount</dt><dd>科目应付 / 已付金额</dd>
+    <dt>detail_status</dt><dd>0 正常未付 1 已付清 2 部分付还 <b style="color:var(--new)">4 已失效</b>（3=注释遗留未实现）</dd>
+    <dt>payment_time / user_actual_payment_time</dt><dd>还款 / 用户实际还款时间</dd>
+  </dl>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">预支付单明细</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repay_prepayment_invoice_detail <span class="k">WHERE</span> 1=1 <span class="k">AND</span> user_id = 17210426 <span class="k">ORDER BY</span> 1 <span class="k">DESC</span> <span class="k">LIMIT</span> 10;
+<span class="c">-- 只看延期费科目明细</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repay_prepayment_invoice_detail <span class="k">WHERE</span> detail_fee_type = 7 <span class="k">ORDER BY</span> id <span class="k">DESC</span> <span class="k">LIMIT</span> 50;</pre></div>
+
+  <dl class="fd">
+    <dt class="grp" style="grid-column:1/-1">tb_repayment_slave_order_fee（新增 · 分账科目明细）与既有订单表</dt>
+    <dt>master_order_id / slave_type / biz_id</dt><dd>主订单 / DEBT·INVOICE_DETAIL / 债务 id 或预支付明细 id</dd>
+    <dt>fee_type</dt><dd>科目编码，<b style="color:var(--new)">7=延期费</b>（PH 首次启用）</dd>
+    <dt>slave_amount / fee_list</dt><dd>分配核销金额 / 细分金额 JSON</dd>
+    <dt>coupon_* </dt><dd>优惠券金额 / id / 明细</dd>
+    <dt>tb_repayment_slave_order.relate_data</dt><dd>JSON 新增属性 <b style="color:var(--new)">deferFee</b>，大数据取延期专项费以此为准</dd>
+  </dl>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">还款订单与分账明细</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repayment_master_order <span class="k">WHERE</span> 1=1 <span class="k">AND</span> borrower_id = 17210426 <span class="k">ORDER BY</span> 1 <span class="k">DESC</span> <span class="k">LIMIT</span> 10;
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repayment_slave_order <span class="k">WHERE</span> 1=1 <span class="k">AND</span> borrower_id = 17210426 <span class="k">ORDER BY</span> 1 <span class="k">DESC</span> <span class="k">LIMIT</span> 10;
+<span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repayment_slave_order_fee <span class="k">WHERE</span> 1=1 <span class="k">AND</span> user_id = 17210416 <span class="k">ORDER BY</span> 1 <span class="k">DESC</span> <span class="k">LIMIT</span> 10;
+<span class="c">-- 大数据取延期专项费：slave_order.relate_data 的 deferFee</span>
+<span class="k">SELECT</span> id, JSON_EXTRACT(relate_data, <span class="k">'$.deferFee'</span>) <span class="k">AS</span> defer_fee <span class="k">FROM</span> listing.tb_repayment_slave_order
+<span class="k">WHERE</span> JSON_EXTRACT(relate_data, <span class="k">'$.deferFee'</span>) <span class="k">IS NOT NULL</span> <span class="k">ORDER BY</span> id <span class="k">DESC</span> <span class="k">LIMIT</span> 50;</pre></div>
+
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">还款记录表（既有）</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> listing.tb_repay_record <span class="k">WHERE</span> 1=1 <span class="k">AND</span> user_id = 17214083 <span class="k">ORDER BY</span> 1 <span class="k">DESC</span> <span class="k">LIMIT</span> 10;</pre></div>
+
+  <h3><span class="dom d-fe"></span>名单域</h3>
+  <div class="sqlcard"><div class="sqlhead"><span class="cap">OFW 用户还款延期白名单表（前台维护）</span><button class="copy" type="button">复制</button></div>
+<pre class="sql"><span class="k">SELECT</span> * <span class="k">FROM</span> phl_ppl.tb_ofw_user_extension_list <span class="k">WHERE</span> 1=1 <span class="k">ORDER BY</span> id <span class="k">DESC</span>;</pre></div>
+</section>
+
+<!-- ================= 5 状态机 ================= -->
+<section id="status">
+  <h2><span class="no">05</span>状态机（设计文档原图）</h2>
+  <p class="lede">延期是否成功以延期记录 <span class="mono">defer_status</span> 为准；预支付单状态与资金消息驱动状态迁移。</p>
+  <div class="figs2">
+    <div>
+      <figure class="fig" style="margin:0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 629 807" role="img" aria-label="延期记录状态机">
+          <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,4.5 L0,9 Z" fill="#222"/></marker></defs>
+          <rect width="629" height="807" fill="#fff"/>
+          <g fill="none" stroke="#222" stroke-width="1.4" marker-end="url(#arrow)">
+            <path d="M247 29 L247 111"/><path d="M247 177 L247 258"/><path d="M167 302 C92 322 59 367 61 423"/>
+            <path d="M61 506 C44 552 49 597 81 628"/><path d="M328 306 C428 324 511 365 497 534"/>
+            <path d="M246 341 C244 404 253 469 293 535"/><path d="M308 602 L308 776"/>
+            <path d="M499 603 C450 667 386 727 321 779"/><path d="M191 708 C231 735 266 757 291 779"/>
+          </g>
+          <circle cx="247" cy="18" r="11" fill="#222"/><circle cx="308" cy="790" r="12" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="308" cy="790" r="6" fill="#222"/>
+          <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" fill="#222">
+            <text x="254" y="70">延期申请开始，延期单创建</text><text x="254" y="222">预支付单创建完成</text>
+            <text x="55" y="378">足额到账进入处理中</text><text x="55" y="396">首笔少付立即转失败</text>
+            <text x="61" y="578">延期对应还款核销处理完成</text><text x="438" y="390">超过规定时间未支付 / 超时到账</text>
+            <text x="205" y="386">未到期业务作废（少付 / 正常还款）</text>
+          </g>
+          <g fill="#f2f2f2" stroke="#444" stroke-width="1">
+            <rect x="193" y="115" width="109" height="62" rx="14"/><path d="M193 146 H302"/>
+            <rect x="166" y="263" width="163" height="78" rx="15"/><path d="M166 294 H329"/>
+            <rect x="8" y="428" width="130" height="78" rx="14"/><path d="M8 459 H138"/>
+            <rect x="252" y="540" width="114" height="62" rx="14"/><path d="M252 571 H366"/>
+            <rect x="430" y="540" width="116" height="62" rx="14"/><path d="M430 571 H546"/>
+            <rect x="67" y="632" width="127" height="79" rx="14"/><path d="M67 663 H194"/>
+          </g>
+          <g text-anchor="middle" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#222">
+            <text x="247.5" y="136" font-size="16">初始</text><text x="247.5" y="165" font-size="13">defer_status=I</text>
+            <text x="247.5" y="284" font-size="16">待支付</text><text x="247.5" y="315" font-size="13">defer_status=P</text><text x="247.5" y="333" font-size="13">prepayment_invoice_id</text>
+            <text x="73" y="449" font-size="15">延期到账处理中</text><text x="73" y="478" font-size="13">defer_status=RP</text><text x="73" y="496" font-size="13">repay_arrive_date</text>
+            <text x="309" y="561" font-size="15">延期失败</text><text x="309" y="590" font-size="13">defer_status=F</text>
+            <text x="488" y="561" font-size="15">超时失效</text><text x="488" y="590" font-size="13">defer_status=D</text>
+            <text x="130.5" y="654" font-size="15">延期成功</text><text x="130.5" y="683" font-size="13">defer_status=S</text><text x="130.5" y="701" font-size="13">post_debt_log_id</text>
+          </g>
+        </svg>
+      </figure>
+      <p class="figcap">延期记录状态机（tb_loan_debt_defer_record.defer_status）</p>
+    </div>
+    <div>
+      <figure class="fig" style="margin:0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 568 1000" role="img" aria-label="预支付单状态机">
+          <defs><marker id="arrow2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,4.5 L0,9 Z" fill="#222"/></marker></defs>
+          <rect width="568" height="1000" fill="#fff"/>
+          <g fill="none" stroke="#222" stroke-width="1.4" marker-end="url(#arrow2)">
+            <path d="M274 31 L187 101"/><path d="M274 31 C356 178 371 324 288 420"/><path d="M187 169 L187 259"/>
+            <path d="M187 330 C167 359 183 392 214 420"/><path d="M253 499 C171 532 106 568 77 602"/>
+            <path d="M287 499 C336 558 365 628 375 724"/><path d="M77 683 C55 744 76 794 113 829"/>
+            <path d="M159 878 C190 910 220 934 250 954"/><path d="M375 795 C347 858 301 911 266 954"/>
+          </g>
+          <circle cx="274" cy="19" r="11" fill="#222"/><circle cx="258" cy="967" r="12" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="258" cy="967" r="6" fill="#222"/>
+          <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" fill="#222">
+            <text x="111" y="220">中间过程处理完成</text><text x="119" y="386">其他类型预支付单创建成功</text>
+            <text x="336" y="246">延期类型预支付单创建成功</text><text x="60" y="555">对于预支付单的缴费还款到账通知</text>
+            <text x="392" y="576">首笔少付立即失效</text><text x="392" y="594">或未支付超时</text><text x="67" y="775">预支付单金额全部到账核销完成</text>
+          </g>
+          <g fill="#f2f2f2" stroke="#444" stroke-width="1">
+            <rect x="121" y="104" width="132" height="66" rx="15"/><path d="M121 137 H253"/>
+            <rect x="65" y="265" width="137" height="65" rx="15"/><path d="M65 297 H202"/>
+            <rect x="142" y="426" width="177" height="84" rx="15"/><path d="M142 458 H319"/>
+            <rect x="8" y="607" width="137" height="77" rx="15"/><path d="M8 639 H145"/>
+            <rect x="307" y="727" width="138" height="68" rx="15"/><path d="M307 760 H445"/>
+            <rect x="93" y="830" width="137" height="67" rx="15"/><path d="M93 862 H230"/>
+          </g>
+          <g text-anchor="middle" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#222">
+            <text x="187" y="128" font-size="16">初始</text><text x="187" y="158" font-size="13">invoice_status=I</text>
+            <text x="133.5" y="289" font-size="16">进行中</text><text x="133.5" y="318" font-size="13">invoice_status=P</text>
+            <text x="230.5" y="449" font-size="16">待支付</text><text x="230.5" y="480" font-size="13">invoice_status=WP</text><text x="230.5" y="499" font-size="13">prepayment_invoice_id</text>
+            <text x="76.5" y="630" font-size="16">还款中</text><text x="76.5" y="660" font-size="13">invoice_status=RP</text><text x="76.5" y="679" font-size="13">repay_arrive_date</text>
+            <text x="376" y="751" font-size="16">失效</text><text x="376" y="781" font-size="13">invoice_status=D</text>
+            <text x="161.5" y="853" font-size="16">结清</text><text x="161.5" y="884" font-size="13">invoice_status=S</text>
+          </g>
+        </svg>
+      </figure>
+      <p class="figcap">预支付单状态机（tb_repay_prepayment_invoice.invoice_status）</p>
+    </div>
+  </div>
+  <p class="note"><b>枚举速查</b> —— 明细状态 detail_status：0 正常未付 / 1 已付清 / 2 部分付还 / 4 已失效；费用科目 fee_type 与 detail_fee_type：0 本金 1 利息 2 罚息 3 逾期利息 4 服务费 5 催费 6 税费 <b>7 延期费（本次新增启用）</b>；单据 invoice_case=0（OFW 延期）、invoice_type='DEFER'；延期类型 defer_type 固定 1。</p>
+</section>
+
+<!-- ================= 6 速查 ================= -->
+<section id="cookbook">
+  <h2><span class="no">06</span>取数口径速查</h2>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>问题</th><th>口径</th></tr></thead>
+      <tbody>
+        <tr><td>延期是否成功</td><td class="tname">tb_loan_debt_defer_record.defer_status = 'S'（到账 RP、待支付 P 均不算成功）</td></tr>
+        <tr><td>一次申请的全部期次</td><td class="tname">按 defer_flow_no 查 N 条记录（同 listing 同申请共用）</td></tr>
+        <tr><td>延期专项费金额</td><td class="tname">分账：tb_repayment_slave_order_fee.fee_type=7；大数据：tb_repayment_slave_order.relate_data-&gt;$.deferFee</td></tr>
+        <tr><td>封顶前后费用差异</td><td class="tname">original_defer_amount（封顶前报价） vs defer_amount（封顶后应付）</td></tr>
+        <tr><td>改期前后应还日</td><td class="tname">old_due_date → new_due_date；实际每期位移看 actual_defer_day</td></tr>
+        <tr><td>延期成功次数（次数上限口径）</td><td class="tname">按 defer_flow_no 去重统计，不能按记录条数计；上限配在 tb_debt_defer_factor.defer_times_ins_rule</td></tr>
+        <tr><td>延期单 ↔ 预支付单</td><td class="tname">defer_flow_no = tb_repay_prepayment_invoice.relate_biz_no；反向用 prepayment_invoice_id</td></tr>
+        <tr><td>逾期快照</td><td class="tname">overdue_day（本期次）/ listing_max_overdue_day（全 listing 含已结清，可能偏大，仅审计用）</td></tr>
+        <tr><td>顺延期次费用</td><td class="tname">顺延期次费用快照清零，仅当前收费期次保留（defer_fee 等）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  口径来源：任务 11-10-ofw-loan-extension-asset-design · design.md §2 领域模型 / §3 库表结构 / §5 业务流程与数据变化 / §6 状态图；图均为设计文档原图（白底画布）。生产 DDL 与 ALTER 以 DBA 审批脚本为准（defer-ddl-alter.sql）。
+</footer>
+
+</div>
+
+<script>
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('button.copy');
+  if (!btn) return;
+  var pre = btn.closest('.sqlcard').querySelector('pre.sql');
+  var text = pre ? pre.innerText : '';
+  var done = function () { var t = btn.textContent; btn.textContent = '已复制'; setTimeout(function () { btn.textContent = t; }, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+  } else { fallback(); }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done(); } catch (err) { }
+    s.removeAllRanges();
+  }
+});
+</script>
