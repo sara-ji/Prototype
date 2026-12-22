@@ -62,9 +62,22 @@
     .qmark {
       width: 14px; height: 14px; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff;
       color: #6b7280; font-size: 10px; font-weight: 700; line-height: 12px; cursor: pointer; padding: 0;
-      display: inline-grid; place-items: center; margin-left: 4px; vertical-align: middle;
+      display: inline-grid; place-items: center; margin-left: 4px; vertical-align: middle; flex: 0 0 auto;
     }
     .label-q { display: inline-flex; align-items: center; }
+    .hint-mask {
+      position: absolute; inset: 0; background: rgba(17, 24, 39, .45);
+      display: flex; align-items: center; justify-content: center; z-index: 30; padding: 28px 22px;
+    }
+    .hint-box {
+      width: 100%; background: #fff; border-radius: 14px; padding: 16px 16px 14px;
+      font-size: 13px; line-height: 1.55; color: #334155;
+    }
+    .hint-box p { margin: 0 0 12px; }
+    .hint-ok {
+      width: 100%; border: 0; border-radius: 999px; background: #1d4ed8; color: #fff;
+      font-size: 14px; font-weight: 700; padding: 10px; cursor: pointer;
+    }
     .prin-toggle {
       width: 100%; border: 0; background: none; display: flex; justify-content: space-between; align-items: center;
       padding: 12px 0; font-size: 14px; color: inherit; cursor: pointer; text-align: left;
@@ -238,6 +251,7 @@
     let planPeriod = 0;
     let openPeriod = 0;
     let prinOpen = false;
+    let prinHintOpen = false;
     let loan = null;
 
     const isDom = () => flow === 'domestic';
@@ -260,18 +274,30 @@
     ).join('') + (chargedFees(p).length ? `<div class="fee-note">${secNote(p)}</div>` : '');
     const penaltyNote = () => `Penalty Interest: ${PENALTY_DAY}/day, with a monthly cap of ${PENALTY_CAP}, to be applied to your loan that remains unpaid after the due date.`;
 
+    const PRIN_HINT = 'Repayment Principal includes loan proceeds received plus administration and financing fees. Interest is computed based on this Repayment Principal amount. The APR is calculated based on the loan amount you received per SEC guidelines.';
+
     function togglePrin(e) {
       if (e) e.stopPropagation();
       prinOpen = !prinOpen;
       render();
     }
 
+    function togglePrinHint(e) {
+      if (e) e.stopPropagation();
+      prinHintOpen = !prinHintOpen;
+      render();
+    }
+
+    function prinLabel() {
+      return `<span class="muted label-q">Repayment Principal<button type="button" class="qmark" onclick="togglePrinHint(event)" aria-label="About Repayment Principal">?</button></span>`;
+    }
+
     function principalBlock(p, withOffer) {
       return `
-        <button type="button" class="prin-toggle" onclick="togglePrin(event)">
-          <span class="muted">Repayment Principal</span>
+        <div class="prin-toggle" onclick="togglePrin(event)">
+          ${prinLabel()}
           <span class="prin-sum"><b>${peso(feeBase(p))}</b><span class="chev">${prinOpen ? '⌃' : '⌄'}</span></span>
-        </button>
+        </div>
         ${prinOpen ? `
           <div class="prin-break">
             <div class="kv"><span class="muted">Loan Amount Received</span><b>${peso(p)}</b></div>
@@ -344,6 +370,7 @@
       document.getElementById('btn-ovw').classList.toggle('on', f === 'oversea');
       planOpen = false;
       prinOpen = false;
+      prinHintOpen = false;
       seedLoan();
       render();
     }
@@ -356,6 +383,7 @@
       if (s === 'detail') openPeriod = 0;
       planOpen = false;
       prinOpen = false;
+      prinHintOpen = false;
       screen = s;
       render();
     }
@@ -490,6 +518,18 @@
       `;
     }
 
+    function renderPrinHint() {
+      if (!prinHintOpen) return '';
+      return `
+        <div class="hint-mask" onclick="if(event.target===this){prinHintOpen=false;render()}">
+          <div class="hint-box">
+            <p>${PRIN_HINT}</p>
+            <button type="button" class="hint-ok" onclick="prinHintOpen=false;render()">OK</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderBill() {
       seedIfNeeded();
       const total = loan.rows.reduce((s, r) => s + r.due, 0);
@@ -548,9 +588,9 @@
           <div class="card">
             <div class="kv"><span class="muted">Due date</span><b>${loan.firstDue}, PHT</b></div>
             <div class="kv"><span class="muted">Due tenor</span><b>1/${loan.term}</b></div>
-            <div class="kv">
-              <span class="muted label-q">Repayment Principal<button type="button" class="qmark" onclick="togglePrin(event)">?</button></span>
-              <b>${peso(feeBase(loan.principal))}</b>
+            <div class="prin-toggle" onclick="togglePrin(event)">
+              ${prinLabel()}
+              <span class="prin-sum"><b>${peso(feeBase(loan.principal))}</b><span class="chev">${prinOpen ? '⌃' : '⌄'}</span></span>
             </div>
             ${prinOpen ? `
               <div class="prin-break">
@@ -613,7 +653,7 @@
       else if (screen === 'apply') app.innerHTML = renderApply();
       else if (screen === 'bill') app.innerHTML = renderBill();
       else app.innerHTML = renderDetail();
-      document.getElementById('overlay').innerHTML = renderPlanSheet();
+      document.getElementById('overlay').innerHTML = renderPlanSheet() + renderPrinHint();
     }
 
     seedLoan();
