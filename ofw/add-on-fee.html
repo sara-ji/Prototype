@@ -185,9 +185,9 @@
         首页 Repay 可折叠费项。<br />
         发标页点击 installment 弹出还款计划。<br />
         Bill 列表点单期不展开费项；账单详情点单期展开。<br />
-        首页不展示本金。到账仍为借款金额。<br />
-        VAT 演示固定 ₱50；Payment Channel Fee = 借款金额 × 0.5%。<br />
-        还款本金 = 到账 + VAT + Payment Channel Fee，息费与摊还都按还款本金。<br />
+        首页不展示还款本金。到账仍为借款金额。<br />
+        演示：Administration Fee 固定 ₱50；Financing Fee = 借款金额 × 0.5%。其余占位费项为 0，不展示。<br />
+        还款本金 = 到账 + 实际收取费项，息费与摊还都按还款本金。<br />
         展开后注明 SEC 规定收取。<br />
         Processing Fee 原可收 1%，现展示为 0。<br />
         罚息披露：日费率 + 月 cap。<br />
@@ -213,8 +213,14 @@
     const RATE_INT = 0.06;
     const RATE_SVC = 0.04;
     const RATE = RATE_INT + RATE_SVC;
-    const VAT_AMOUNT = 50;
-    const PAYMENT_RATE = 0.005;
+    const FEES = [
+      { name: 'Administration Fee', type: 'fixed', value: 50 },
+      { name: 'Underwriting Fee', type: 'fixed', value: 0 },
+      { name: 'Notarial Fee', type: 'fixed', value: 0 },
+      { name: 'Financing Fee', type: 'rate', value: 0.005 },
+      { name: 'Loan Origination Fee', type: 'rate', value: 0 },
+      { name: 'Documentary Stamp Tax', type: 'rate', value: 0 },
+    ];
     const RATE_PROCESS = 0.01;
     const PENALTY_DAY = '0.16%';
     const PENALTY_CAP = '5%';
@@ -237,9 +243,21 @@
     const isDom = () => flow === 'domestic';
     const peso = n => '₱' + Math.round(n).toLocaleString('en-US');
     const feeOf = r => r.interest + r.service;
-    const vatOf = () => VAT_AMOUNT;
-    const channelOf = p => p * PAYMENT_RATE;
-    const feeBase = p => p + vatOf() + channelOf(p);
+    const feeAmount = (fee, p) => fee.type === 'fixed' ? fee.value : p * fee.value;
+    const chargedFees = p => FEES
+      .map(fee => ({ name: fee.name, amount: feeAmount(fee, p) }))
+      .filter(fee => Math.round(fee.amount) > 0);
+    const addOnTotal = p => chargedFees(p).reduce((s, fee) => s + fee.amount, 0);
+    const feeBase = p => p + addOnTotal(p);
+    const secNote = p => {
+      const names = chargedFees(p).map(fee => fee.name);
+      if (!names.length) return '';
+      const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+      return `${list} ${names.length === 1 ? 'is' : 'are'} collected as required by the SEC.`;
+    };
+    const feeRows = p => chargedFees(p).map(fee =>
+      `<div class="kv"><span class="muted">${fee.name}</span><b>${peso(fee.amount)}</b></div>`
+    ).join('') + (chargedFees(p).length ? `<div class="fee-note">${secNote(p)}</div>` : '');
     const penaltyNote = () => `Penalty Interest: ${PENALTY_DAY}/day, with a monthly cap of ${PENALTY_CAP}, to be applied to your loan that remains unpaid after the due date.`;
 
     function togglePrin(e) {
@@ -251,15 +269,13 @@
     function principalBlock(p, withOffer) {
       return `
         <button type="button" class="prin-toggle" onclick="togglePrin(event)">
-          <span class="muted">Principal</span>
+          <span class="muted">Repayment Principal</span>
           <span class="prin-sum"><b>${peso(feeBase(p))}</b><span class="chev">${prinOpen ? '⌃' : '⌄'}</span></span>
         </button>
         ${prinOpen ? `
           <div class="prin-break">
             <div class="kv"><span class="muted">Loan Amount Received</span><b>${peso(p)}</b></div>
-            <div class="kv"><span class="muted">VAT</span><b>${peso(vatOf())}</b></div>
-            <div class="kv"><span class="muted">Payment Channel Fee</span><b>${peso(channelOf(p))}</b></div>
-            <div class="fee-note">VAT and Payment Channel Fee are collected as required by the SEC.</div>
+            ${feeRows(p)}
           </div>
         ` : ''}
         <div class="kv"><span class="muted">Processing Fee${withOffer ? ' <span class="deal-tag"><span class="flash">⚡</span> Limited Offer</span>' : ''}</span><span><span class="was">${peso(p * RATE_PROCESS)}</span><b>${peso(0)}</b></span></div>
@@ -458,7 +474,7 @@
                 </div>
                 ${planPeriod === i ? `
                   <div class="break">
-                    <div><span>Principal</span><span>${peso(r.principal)}</span></div>
+                    <div><span>Repayment Principal</span><span>${peso(r.principal)}</span></div>
                     <div><span>Interest+Service Fee</span><span>${peso(feeOf(r))}</span></div>
                     <div><span>Repayment Amount</span><span>${peso(r.due)}</span></div>
                   </div>
@@ -533,15 +549,13 @@
             <div class="kv"><span class="muted">Due date</span><b>${loan.firstDue}, PHT</b></div>
             <div class="kv"><span class="muted">Due tenor</span><b>1/${loan.term}</b></div>
             <div class="kv">
-              <span class="muted label-q">Principal<button type="button" class="qmark" onclick="togglePrin(event)">?</button></span>
+              <span class="muted label-q">Repayment Principal<button type="button" class="qmark" onclick="togglePrin(event)">?</button></span>
               <b>${peso(feeBase(loan.principal))}</b>
             </div>
             ${prinOpen ? `
               <div class="prin-break">
                 <div class="kv"><span class="muted">Loan Amount Received</span><b>${peso(loan.principal)}</b></div>
-                <div class="kv"><span class="muted">VAT</span><b>${peso(vatOf())}</b></div>
-                <div class="kv"><span class="muted">Payment Channel Fee</span><b>${peso(channelOf(loan.principal))}</b></div>
-                <div class="fee-note">VAT and Payment Channel Fee are collected as required by the SEC.</div>
+                ${feeRows(loan.principal)}
               </div>
             ` : ''}
             <div class="kv"><span class="muted">Processing Fee</span><span><span class="was">${peso(loan.principal * RATE_PROCESS)}</span><b>${peso(0)}</b></span></div>
@@ -563,7 +577,7 @@
               </div>
               ${openPeriod === i ? `
                 <div class="break">
-                  <div><span>Principal</span><span>${peso(r.principal)}</span></div>
+                  <div><span>Repayment Principal</span><span>${peso(r.principal)}</span></div>
                   <div><span>Interest+Service Fee</span><span>${peso(feeOf(r))}</span></div>
                   <div><span>Due Amount</span><span>${peso(r.due)}</span></div>
                 </div>
