@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>【待业务确认】OFW 提费方案会议纪要及方案同步（12/28）</title>
+  <style>
+    :root {
+      --bg: #f3f0e8;
+      --paper: #fffdf8;
+      --ink: #1c2430;
+      --muted: #5c6570;
+      --line: #e4ddd0;
+      --navy: #1f4e79;
+      --teal: #0f6b5c;
+      --amber: #8a4b12;
+      --rose: #8a3d3d;
+      --slate: #4d5966;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.7 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 18px 64px; }
+    .mail {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 28px 28px 22px;
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--amber);
+      font-size: 12px;
+      letter-spacing: .08em;
+      font-weight: 700;
+    }
+    h1 { margin: 0 0 14px; font-size: 26px; line-height: 1.35; }
+    .ask {
+      background: #fff4e5;
+      border: 1px solid #f0d3a8;
+      border-left: 4px solid #c47b1a;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 0 0 16px;
+    }
+    .ask p { margin: 0; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 8px;
+      padding: 12px 0 4px;
+      border-bottom: 1px solid var(--line);
+    }
+    nav a {
+      text-decoration: none;
+      color: var(--navy);
+      background: #eef3f8;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 13px;
+    }
+    section { margin-top: 26px; }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { margin: 0 0 10px; font-size: 17px; }
+    h4 {
+      margin: 14px 0 8px;
+      font-size: 13px;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 12px; padding-left: 1.2em; }
+    li { margin: 5px 0; }
+    .facts { display: grid; gap: 10px; margin: 0 0 14px; }
+    .fact {
+      background: #f7f4ee;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .fact strong { color: var(--navy); margin-right: 6px; }
+    .note {
+      background: #f7f3eb;
+      border-left: 3px solid #c4b49a;
+      padding: 10px 12px;
+      margin: 0 0 12px;
+      color: #3f4852;
+    }
+    .formula {
+      background: #eef5f3;
+      border-left: 3px solid var(--teal);
+      padding: 10px 12px;
+      margin: 0 0 12px;
+      font-weight: 650;
+    }
+    .example {
+      background: #f3f7fb;
+      border-left: 3px solid var(--navy);
+      padding: 10px 12px;
+      margin: 0 0 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      padding: 8px 10px;
+    }
+    th { background: #f6f1e7; font-weight: 650; }
+    .overview tr.s1 td { background: #f7f5f2; }
+    .overview tr.s2 td { background: #eef4fb; }
+    .overview tr.s3 td { background: #f6f7f8; }
+    .overview tr.s4 td { background: #eef7f4; }
+    .plans { display: grid; gap: 14px; }
+    .plan {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 16px 6px;
+      background: #fff;
+    }
+    .plan.s1 { border-top: 4px solid #9a8f82; }
+    .plan.s2 { border-top: 4px solid var(--navy); background: #fbfdff; }
+    .plan.s3 { border-top: 4px solid var(--slate); }
+    .plan.s4 { border-top: 4px solid var(--teal); background: #fbfffd; }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin: 0 0 8px;
+      font-weight: 700;
+    }
+    .s1 .tag { background: #eeeae4; color: #6d645b; }
+    .s2 .tag { background: #e5eef8; color: var(--navy); }
+    .s3 .tag { background: #eceff2; color: var(--slate); }
+    .s4 .tag { background: #dff1eb; color: var(--teal); }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .box { border-radius: 10px; padding: 10px 12px 2px; }
+    .box.good { background: #eef7f2; }
+    .box.risk { background: #fbf3ee; }
+    .box h4 { margin-top: 2px; }
+    .compare td:nth-child(2) { background: #f4f8fc; }
+    .compare td:nth-child(3) { background: #f3faf7; }
+    .todo tr.need td { background: #fff6e8; font-weight: 650; }
+    .close {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    @media (max-width: 760px) {
+      .mail { padding: 18px 14px; }
+      h1 { font-size: 22px; }
+      .split { grid-template-columns: 1fr; }
+      table { font-size: 12.5px; }
+      th, td { padding: 7px 7px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .mail { border: 0; padding: 0; }
+      nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <article class="mail">
+      <p>各位好，</p>
+      <div class="ask">
+        <p>同步 12 月 28 日 OFW 提费方案确认会的讨论内容。会上在原有 3 个方案之外，新增了方案 4「服务费拆分」。下面把 4 个方案的做法和取舍整理出来，重点说明方案 2 和方案 4，<strong>请业务侧评估后确认最终采用哪个方案</strong>。</p>
+      </div>
+
+      <nav>
+        <a href="#bg">一、会议背景</a>
+        <a href="#overview">二、方案总览</a>
+        <a href="#plans">三、方案说明</a>
+        <a href="#s2">方案 2</a>
+        <a href="#s4">方案 4</a>
+        <a href="#compare">四、方案 2 与方案 4 对比</a>
+        <a href="#todo">五、待办</a>
+      </nav>
+
+      <section id="bg">
+        <h2>一、会议背景</h2>
+        <div class="facts">
+          <div class="fact"><strong>目标：</strong>提高业务收益。一阶段已通过直接提价完成部分提费目标，考虑到用户接受度，剩余部分希望通过新增费项的方式实现。</div>
+          <div class="fact"><strong>本次会议：</strong>上周已与资产侧完成初步评审。提费涉及合规，也关系到 JuanHand 的系统稳定性，因此本次会议集中讨论各方案的做法、影响和投入产出。</div>
+          <div class="fact"><strong>候选费项：</strong>从 SEC 允许的收费类目中选取 6 项，先做字段预留，不一定全部收取。由风险按用户动态输出，不收取的项输出 0。</div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>计费方式</th><th>费项</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>固定金额</td><td>Administration Fee、Underwriting Fee、Notarial Fee</td></tr>
+            <tr><td>按借款金额比例</td><td>Financing Fee、Loan Origination Fee、Documentary Stamp Tax</td></tr>
+          </tbody>
+        </table>
+        <p class="note">其中 Notarial Fee（公证费）和 Documentary Stamp Tax（印花税）需要对应的第三方凭证，其余 4 项为我方自行收取的费项。各费项的具体收取金额和启用时间尚未确定。</p>
+      </section>
+
+      <section id="overview">
+        <h2>二、方案总览</h2>
+        <p>以用户借款 ₱10,000 为例：</p>
+        <table class="overview">
+          <thead>
+            <tr>
+              <th>方案</th>
+              <th>做法</th>
+              <th>用户到账</th>
+              <th>新增费用落在哪里</th>
+              <th>计息本金</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="s1"><td>方案 1：砍头</td><td>放款时直接扣费</td><td>少于 ₱10,000</td><td>放款时扣除</td><td>₱10,000</td></tr>
+            <tr class="s2"><td>方案 2：Add-On</td><td>新增费用并入还款本金</td><td>₱10,000</td><td>还款本金</td><td>₱10,000 + 新增费用</td></tr>
+            <tr class="s3"><td>方案 3：单独拆费项</td><td>每个新增费项作为独立科目</td><td>₱10,000</td><td>独立费项</td><td>₱10,000</td></tr>
+            <tr class="s4"><td>方案 4：服务费拆分</td><td>新增费用汇总进 Service Fee</td><td>₱10,000</td><td>Service Fee</td><td>₱10,000</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="plans">
+        <h2>三、方案说明</h2>
+        <div class="plans">
+          <article class="plan s1" id="s1">
+            <span class="tag">方案 1</span>
+            <h3>方案 1：砍头</h3>
+            <p>放款时先扣除费用，用户到手金额低于借款金额。OFW 用户的借款多有明确用途，到手不足会影响体验，合规上也存在顾虑，会上不建议采用。</p>
+          </article>
+
+          <article class="plan s2" id="s2">
+            <span class="tag">重点方案</span>
+            <h3>方案 2：Add-On 模式</h3>
+            <h4>做法</h4>
+            <p>新增费用并入还款本金，用户仍全额到账。利息和服务费按并入后的还款本金计算，新增费用随本金分期偿还。</p>
+            <p class="formula">还款本金 = 借款金额 + 实际收取的新增费用</p>
+            <h4>示例</h4>
+            <p class="example">用户借款 ₱10,000，实际到账 ₱10,000。新增费用合计 ₱100，还款本金为 ₱10,100，利息和服务费都按 ₱10,100 计算。</p>
+            <h4>对客展示</h4>
+            <ul>
+              <li>页面展示还款本金，默认折叠，展开后可看到到账金额和实际收取的费项。</li>
+              <li>每期还款明细中，新增费用包含在本金里，不单独成行。</li>
+              <li>合同中披露还款本金、到账金额和各费项。</li>
+              <li>竞品 Cepat Kredit 也采用类似的 Add-On 方式，但其报价页未单独披露计息本金。我方会在页面和合同中明确披露。</li>
+            </ul>
+            <div class="split">
+              <div class="box good">
+                <h4>优势</h4>
+                <ul>
+                  <li>用户全额到账，原有利率保持不变。</li>
+                  <li>新增费用参与计息，同样的费率下收益更高。</li>
+                  <li>还款计划仍只有本金、利息、服务费，无需新增冲账科目和核销顺序。</li>
+                </ul>
+              </div>
+              <div class="box risk">
+                <h4>需要权衡的点</h4>
+                <ul>
+                  <li><strong>用户感知与客诉：</strong>用户借 ₱10,000，却看到还款本金 ₱10,100，容易产生疑问，解释成本较高。新增费用占比越大，感知越明显。</li>
+                  <li><strong>数据口径：</strong>底表本金会高于实际放款金额。统计放款量、风险回收率时，需要剔除新增费用部分。</li>
+                  <li><strong>还款与减免：</strong>发标时会记录原始借款金额和各费项快照，但部分还款时无法区分冲的是原始本金还是新增费用。费用并入本金后，免息类减免不会覆盖这部分费用。</li>
+                  <li><strong>改造范围：</strong>需要调整计息本金、债务本金、合同披露和数据统计口径，改造量大于方案 4。</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="plan s3" id="s3">
+            <span class="tag">方案 3</span>
+            <h3>方案 3：单独拆费项</h3>
+            <p>新增费项与利息、服务费并列，作为独立科目收取，利息和服务费仍按原借款金额计算。</p>
+            <p>该方案需要为新增费项改造冲账和核销顺序，部分还款、提前还款都要适配。OFW 与 JuanHand 共用一套资产模型，上下游改动和回归范围都较大。业务侧对核销顺序没有明确要求，因此该方案投入产出比较低。</p>
+          </article>
+
+          <article class="plan s4" id="s4">
+            <span class="tag">本次新增 · 重点方案</span>
+            <h3>方案 4：服务费拆分（本次新增）</h3>
+            <h4>做法</h4>
+            <p>把 Service Fee 拆成 7 个字段：A 存放原来的 Service Fee，B–G 分别对应 6 个新增费项。7 个字段之和就是新的 Service Fee。</p>
+            <p class="formula">新的 Service Fee = A + B + C + D + E + F + G</p>
+            <table>
+              <thead>
+                <tr><th>字段</th><th>含义</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>A</td><td>原 Service Fee</td></tr>
+                <tr><td>B</td><td>Administration Fee</td></tr>
+                <tr><td>C</td><td>Underwriting Fee</td></tr>
+                <tr><td>D</td><td>Notarial Fee</td></tr>
+                <tr><td>E</td><td>Financing Fee</td></tr>
+                <tr><td>F</td><td>Loan Origination Fee</td></tr>
+                <tr><td>G</td><td>Documentary Stamp Tax</td></tr>
+              </tbody>
+            </table>
+            <p class="note">字段名为示意，正式命名以风险和资产的接口约定为准。</p>
+            <h4>示例</h4>
+            <table>
+              <thead>
+                <tr><th>项目</th><th>调整前</th><th>调整后</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>利息</td><td>2%</td><td>2%</td></tr>
+                <tr><td>A：原 Service Fee</td><td>2%</td><td>2%</td></tr>
+                <tr><td>B–G：新增费项合计</td><td>0%</td><td>2%</td></tr>
+                <tr><td>最终 Service Fee</td><td>2%</td><td><strong>4%</strong></td></tr>
+              </tbody>
+            </table>
+            <p class="example">利息保持 2% 不变，原 Service Fee 也不动，新增的 2% 分散在 B–G 中，合起来相当于把 Service Fee 从 2% 提到 4%。</p>
+            <h4>落地方式</h4>
+            <ol>
+              <li>风险在现有输出基础上新增 B–G 6 个字段，按业务配置输出费率或固定金额，不收取的项输出 0。</li>
+              <li>资产在发标时把 A–G 汇总，计入现有 Service Fee，并单独保存各项明细快照。</li>
+              <li>本金不变，利息和费用仍以原借款金额为基础计算，新增费用本身不计息。</li>
+              <li>冲账、核销沿用现有逻辑，不新增冲账科目。</li>
+            </ol>
+            <h4>对客展示</h4>
+            <ul>
+              <li>可以只展示汇总后的 Service Fee，也可以展开 B–G 明细，由业务决定。</li>
+              <li>展示方式需与开票、入账逻辑一致。例如 Service Fee 合计 ₱300，其中含公证费 ₱100：按 ₱300 开服务费发票，可只展示 ₱300 Service Fee；若公证费单独开票，则需拆开展示 ₱200 Service Fee 和 ₱100 公证费。</li>
+            </ul>
+            <div class="split">
+              <div class="box good">
+                <h4>优势</h4>
+                <ul>
+                  <li>本金和到账金额一致，不改变本金口径，统计数据无需额外剔除。</li>
+                  <li>系统改造量最小，主要是新增字段、汇总计算和明细留存。</li>
+                  <li>相比直接上调 Service Fee 费率，保留了各项明细，便于后续分析各费项效果、测试不同名目的用户反馈，以及核算公证费、印花税等成本类费用。</li>
+                  <li>可按用户差异化收取，例如只有做公证的用户才收公证费。</li>
+                </ul>
+              </div>
+              <div class="box risk">
+                <h4>需要权衡的点</h4>
+                <ul>
+                  <li><strong>收益方式：</strong>新增费用不计息，收益来自费用本身。要达到相同收益，可能需要相应调整费项取值。</li>
+                  <li><strong>用户感知：</strong>若只展示汇总的 Service Fee，用户看到的仍是服务费上升，与直接提服务费的体感接近。是否拆分展示，需要业务结合提费幅度判断。</li>
+                  <li><strong>开票与税务：</strong>合并开票和拆分开票合规上均可行，需财务确认哪种方式更有利。</li>
+                  <li><strong>计算细节：</strong>固定金额类费项如何汇总进 Service Fee、汇总由风险还是资产完成，待技术方案阶段细化。风险侧倾向保留原 Service Fee 不变，由系统汇总新增费项。</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="compare">
+        <h2>四、方案 2 与方案 4 对比</h2>
+        <table class="compare">
+          <thead>
+            <tr>
+              <th>对比项</th>
+              <th>方案 2：Add-On</th>
+              <th>方案 4：服务费拆分</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>用户到账</td><td>全额到账</td><td>全额到账</td></tr>
+            <tr><td>还款本金</td><td>借款金额 + 新增费用</td><td>借款金额</td></tr>
+            <tr><td>新增费用是否计息</td><td>是</td><td>否</td></tr>
+            <tr><td>用户主要感知</td><td>还款本金高于借款金额</td><td>Service Fee 上升，或看到拆分后的费项明细</td></tr>
+            <tr><td>冲账核销</td><td>沿用现有逻辑</td><td>沿用现有逻辑</td></tr>
+            <tr><td>数据统计</td><td>本金偏高，需剔除新增费用</td><td>本金口径不变，费项明细单独留存</td></tr>
+            <tr><td>系统改造量</td><td>较大</td><td>较小</td></tr>
+            <tr><td>待确认事项</td><td>客诉解释口径、数据统计口径</td><td>开票方式、前端是否拆分展示</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="todo">
+        <h2>五、待办</h2>
+        <table class="todo">
+          <thead>
+            <tr><th>事项</th><th>负责方</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr class="need"><td>确认最终提费方案</td><td>业务</td><td>请结合收益目标、用户和渠道反馈、改造成本，确认采用哪个方案</td></tr>
+            <tr><td>测算提费幅度</td><td>业务、风险</td><td>明确需要通过费项实现的提费部分，评估不同借款金额下用户看到的变化</td></tr>
+            <tr><td>确认开票方式</td><td>财务、业务</td><td>对比合并开票和拆分开票的税务影响，确定入账方式</td></tr>
+            <tr><td>确认前端展示方式</td><td>业务、产品</td><td>是否向用户展示费项明细，并与开票、入账逻辑保持一致</td></tr>
+            <tr><td>补充意见</td><td>全体参会人</td><td>如有遗漏或调整建议，请回复本邮件或联系产品</td></tr>
+          </tbody>
+        </table>
+        <p>研发排期暂不启动，待业务确认最终方案后，再推进后续评审和开发。</p>
+      </section>
+
+      <div class="close">
+        <p>谢谢。</p>
+      </div>
+    </article>
+  </div>
+</body>
+</html>

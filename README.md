@@ -23,6 +23,7 @@ https://sara-ji.github.io/Prototype/
 | OFW Admin | https://sara-ji.github.io/Prototype/ofw/kidlatpeso-admin-0814.html |
 | OFW 延期 APP（不换标） | https://sara-ji.github.io/Prototype/ofw/kidlatpeso-loan-extension-1106.html |
 | OFW Add-On 提费 + 罚息月 cap | https://sara-ji.github.io/Prototype/ofw/add-on-fee.html |
+| OFW 提费方案会议纪要（12/28） | https://sara-ji.github.io/Prototype/ofw/fee-plan-meeting-1228.html |
 | OFW 延期方案上线说明 | https://sara-ji.github.io/Prototype/ofw/extension-launch-note.html |
 | OFW OCR 字段抽取对照报告 | https://sara-ji.github.io/Prototype/ofw/ocr-field-accuracy-report.html |
 | OFW 人审审核记录分析 | https://sara-ji.github.io/Prototype/ofw/manual-review-analysis.html |
