@@ -1259,6 +1259,7 @@ function renderUserDetail() {
         <div class="kv-grid">
           <div class="kv"><dt>证件类型</dt><dd>${u.idInfo.type}</dd></div>
           <div class="kv"><dt>ID number</dt><dd>${u.idInfo.number}</dd></div>
+          <div class="kv"><dt>Full name</dt><dd>${fullName(u) || '—'}</dd></div>
           <div class="kv"><dt>First name</dt><dd>${u.idInfo.firstName}</dd></div>
           <div class="kv"><dt>Middle name</dt><dd>${u.idInfo.middleName || '—'}</dd></div>
           <div class="kv"><dt>Last name</dt><dd>${u.idInfo.lastName}</dd></div>
