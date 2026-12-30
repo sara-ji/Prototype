@@ -479,6 +479,16 @@
       width: 28px; border: none; background: transparent; color: var(--text-muted);
       cursor: pointer; font-size: 12px; padding: 0 4px;
     }
+    .id-with-actions {
+      display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .id-with-actions .copy-btn {
+      border: none; background: none; color: var(--text-muted); cursor: pointer;
+      font-size: 12px; padding: 0; line-height: 1;
+    }
+    .id-with-actions .copy-btn:hover { color: var(--brand); }
+    .face-match-table { min-width: 640px; margin-top: 12px; }
+    .corp-email-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .cert-items-cell { line-height: 1.55; max-width: 420px; }
     .cert-items-cell .ci { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 8px;
       background: var(--label-bg); border-radius: 3px; font-size: 12px; color: var(--text); }
@@ -624,8 +634,15 @@ const USERS = [
       mode: 'liveness',
       at: '2026-07-12 10:48:22',
       hasPhoto: true,
-      face1to1: { score: 0.94, calledAt: '2026-07-12 10:48:25' },
-      face1toN: { score: 0.88, calledAt: '2026-07-12 10:48:26' }
+      face1to1: {
+        tencent: { channel: '腾讯', score: 0.9400, calledAt: '2026-07-12 10:48:25' },
+        self: { channel: '自研', score: 0.9120, calledAt: '2026-07-12 10:48:25' }
+      },
+      face1toNMatches: [
+        { uuid: 'SN10028702', score: 87.52, app: 'SahodNow', mediaSource: 'googleadservices', clickable: true },
+        { uuid: '10698756', score: 72.39, app: 'JuanHand', mediaSource: 'organic', clickable: false },
+        { uuid: '21031459', score: 70.15, app: 'Luvit', mediaSource: 'facebook', clickable: false }
+      ]
     },
     contacts: [
       { name: 'Ana Reyes', phone: '09181234567', relation: 'Sibling' }
@@ -733,8 +750,11 @@ const USERS = [
       mode: 'handheld',
       at: '2026-08-01 09:33:01',
       hasPhoto: true,
-      face1to1: { score: 0.81, calledAt: '2026-08-01 09:33:04' },
-      face1toN: { score: null, calledAt: '2026-08-01 09:33:05' }
+      face1to1: {
+        tencent: { channel: '腾讯', score: 0.8100, calledAt: '2026-08-01 09:33:04' },
+        self: { channel: '自研', score: 0.7980, calledAt: '2026-08-01 09:33:04' }
+      },
+      face1toNMatches: []
     },
     contacts: [
       { name: 'Pedro Lopez', phone: '09201234567', relation: 'Spouse' }
@@ -890,9 +910,10 @@ const REVIEW_DONE_TODAY = {
 const state = {
   page: 'review',
   role: 'Admin',
-  openGroups: { audit: true, biz: false, antifraud: false, cs: true, settings: false },
+  openGroups: { audit: true, biz: false, antifraud: false, cs: true, fund: false, settings: false },
   detailUserId: null,
   detailFrom: 'review',
+  fundListFilter: { listingId: '', userId: '', txType: '', dateFrom: '', dateTo: '' },
   reviewFilter: {
     account: '',
     filterType: '',
@@ -985,7 +1006,13 @@ function go(page, opts = {}) {
     state.detailUserId = opts.userId;
     state.detailFrom = opts.from || state.detailFrom;
   }
-  if (opts.listingId !== undefined) state.reviewListingId = opts.listingId;
+  if (opts.listingId !== undefined) {
+    state.reviewListingId = opts.listingId;
+    if (page === 'fund-list') {
+      state.fundListFilter.listingId = String(opts.listingId || '');
+      state.openGroups.fund = true;
+    }
+  }
   if (opts.certItem !== undefined) state.certFocusItem = opts.certItem;
   if (page === 'cert-detail') {
     state.certVerdicts = {};
@@ -1021,6 +1048,7 @@ function filterUsers() {
     if (type === 'listingId') return (u.listingId || '').toLowerCase().includes(raw);
     if (type === 'idNumber') return u.idInfo.number.toLowerCase().includes(raw);
     if (type === 'idName') return fullName(u).toLowerCase().includes(raw);
+    if (type === 'email') return String(u.basic?.email || '').toLowerCase().includes(raw);
     return true;
   });
 }
@@ -1040,6 +1068,7 @@ function userSearchTable(sourcePage, crumbParent) {
         <option value="listingId" ${type === 'listingId' ? 'selected' : ''}>Listing ID</option>
         <option value="idNumber" ${type === 'idNumber' ? 'selected' : ''}>证件号码</option>
         <option value="idName" ${type === 'idName' ? 'selected' : ''}>证件姓名</option>
+        <option value="email" ${type === 'email' ? 'selected' : ''}>个人邮箱</option>
       </select>
       <input id="q" placeholder="请输入" value="${q.replace(/"/g, '&quot;')}" />
       <button class="btn primary" type="button" onclick="runUserSearch('${sourcePage}')">搜索</button>
@@ -1085,7 +1114,59 @@ function fmtFaceScore(face) {
   if (!face || face.score === null || face.score === undefined || face.score === '') return '—';
   const n = Number(face.score);
   if (Number.isNaN(n)) return String(face.score);
-  return n.toFixed(4);
+  return n <= 1 ? n.toFixed(4) : n.toFixed(2);
+}
+
+function copyText(text) {
+  const val = String(text || '');
+  if (!val) { toast('无可复制内容'); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(val).then(() => toast('已复制 ' + val)).catch(() => toast('复制失败'));
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = val;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); toast('已复制 ' + val); } catch (e) { toast('复制失败'); }
+  ta.remove();
+}
+
+function jumpFundListByListing(listingId) {
+  go('fund-list', { listingId });
+  toast('已按 Listing ID 查询资金列表');
+}
+
+function renderFace1toNTable(matches) {
+  const list = matches || [];
+  if (!list.length) {
+    return '<div class="empty" style="padding:16px 0">未找到相似人脸</div>';
+  }
+  return `
+    <div class="card table-wrap" style="margin-top:12px">
+      <div style="padding:10px 12px;font-weight:600;border-bottom:1px solid var(--border);text-align:left">相同人脸用户信息</div>
+      <table class="list face-match-table">
+        <thead>
+          <tr>
+            <th>UUID</th>
+            <th>相似度</th>
+            <th>APP</th>
+            <th>注册来源（media_source）</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(m => `
+            <tr>
+              <td>${m.clickable
+                ? `<button class="link" type="button" onclick="go('user-detail',{userId:'${m.uuid}',from:'fund-borrower'})">${m.uuid}</button>`
+                : m.uuid}</td>
+              <td class="num">${fmtFaceScore({ score: m.score })}</td>
+              <td>${m.app || '—'}</td>
+              <td class="left">${m.mediaSource || '—'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
 }
 
 function renderEnhanceMaterialsReadonly(u) {
@@ -1160,8 +1241,14 @@ function renderUserDetail() {
           <div class="kv"><dt>Payroll period</dt><dd>${u.basic.payrollPeriod}</dd></div>
           <div class="kv"><dt>Payroll date</dt><dd>${u.basic.payrollDates}</dd></div>
           <div class="kv"><dt>Company name</dt><dd>${u.basic.companyName}</dd></div>
-          <div class="kv"><dt>Corporate email</dt><dd>${u.basic.corpEmail}</dd></div>
-          <div class="kv"><dt>企业邮箱认证</dt><dd>${u.basic.corpEmailVerified ? '<span class="tag ok">已认证</span>' : '<span class="tag warn">未认证 / 未填写</span>'}</dd></div>
+          <div class="kv"><dt>Corporate email</dt><dd>
+            <div class="corp-email-row">
+              <span>${u.basic.corpEmail || '—'}</span>
+            </div>
+          </dd></div>
+          <div class="kv"><dt>企业邮箱认证</dt><dd>${u.basic.corpEmailVerified
+            ? '<span class="tag ok">已认证</span>'
+            : '<span class="tag warn">未认证</span>'}</dd></div>
         </div>
       </div>
     </div>
@@ -1200,16 +1287,18 @@ function renderUserDetail() {
           <div class="kv"><dt>结果</dt><dd><span class="tag ok">${lv.status || '—'}</span></dd></div>
           <div class="kv"><dt>方式</dt><dd>${lv.method || '—'}</dd></div>
           <div class="kv"><dt>完成时间</dt><dd>${lv.at || '—'}</dd></div>
-          <div class="kv"><dt>人脸1:1 相似度</dt><dd>${fmtFaceScore(lv.face1to1)}</dd></div>
-          <div class="kv"><dt>人脸1:N 相似度</dt><dd>${fmtFaceScore(lv.face1toN)}</dd></div>
+          <div class="kv"><dt>人脸1:1 相似度（腾讯）</dt><dd>${fmtFaceScore(lv.face1to1?.tencent)}</dd></div>
+          <div class="kv"><dt>人脸1:1 相似度（自研）</dt><dd>${fmtFaceScore(lv.face1to1?.self)}</dd></div>
         </div>
-        <div class="hint" style="margin-top:8px">仅回显已落库评分（1:1 ≥ 70%、1:N ≥ 75%，阈值可配）；未达阈值或未调用为 —</div>
+        <div class="hint" style="margin-top:8px">1:1 腾讯与自研同时调用，均回显落库分；未达阈值或未调用为 —（1:1 ≥ 70%、1:N ≥ 75%，阈值可配）</div>
         <div class="img-row" style="margin-top:12px">
           ${lv.hasPhoto !== false ? `
             <div class="img-thumb" onclick="toast('预览${photoLabel}')">
               <span>IMG</span><span class="img-cap">${photoLabel}</span>
             </div>` : '<div class="empty">暂无活体 / 手持影像</div>'}
         </div>
+        <div style="margin-top:14px;font-weight:600;text-align:left">人脸 1:N</div>
+        ${renderFace1toNTable(lv.face1toNMatches)}
       </div>
     </div>
 
@@ -1283,7 +1372,12 @@ function renderUserListingsSection(u) {
       <td><button type="button" class="listing-expand" onclick="toggleListingRow(this)" title="展开">›</button></td>
       <td>${i + 1}</td>
       <td>${r.type}</td>
-      <td><button class="link" type="button" onclick="toast('Listing ${r.listingId}（原型）')">${r.listingId}</button></td>
+      <td>
+        <span class="id-with-actions">
+          <button class="link" type="button" title="跳转资金列表并按 Listing ID 查询" onclick="jumpFundListByListing('${r.listingId}')">${r.listingId}</button>
+          <button type="button" class="copy-btn" title="复制 Listing ID" onclick="event.stopPropagation();copyText('${r.listingId}')">复制</button>
+        </span>
+      </td>
       <td>${r.lender || ''}</td>
       <td class="num">${r.publishedAt}</td>
       <td class="num">${fmtMoney(r.amount)}</td>
@@ -3463,6 +3557,91 @@ function renderSetRole() {
     </div>`;
 }
 
+const FUND_TXNS = [
+  { userId: 'SN10028641', listingId: 'L20260820140211', type: '满标', status: '成功', amount: 12000, at: '2026-08-20 14:05:11', remark: '' },
+  { userId: 'SN10028641', listingId: 'L20260820140211', type: '提现', status: '成功', amount: 12000, at: '2026-08-20 14:08:33', remark: '' },
+  { userId: 'SN10028641', listingId: 'L20260820140211', type: '终审', status: '成功', amount: 12000, at: '2026-08-20 14:03:02', remark: '' },
+  { userId: '200000000010', listingId: '200000000002', type: '满标回滚', status: '成功', amount: 2000, at: '2026-10-12 11:20:00', remark: '' },
+  { userId: '200000000010', listingId: '200000000002', type: '终审回滚', status: '失败', amount: 2000, at: '2026-10-12 11:22:18', remark: '' }
+];
+
+function runFundListSearch() {
+  state.fundListFilter = {
+    listingId: (document.getElementById('fl-listing')?.value || '').trim(),
+    userId: (document.getElementById('fl-userid')?.value || '').trim(),
+    txType: document.getElementById('fl-type')?.value || '',
+    dateFrom: document.getElementById('fl-from')?.value || '',
+    dateTo: document.getElementById('fl-to')?.value || ''
+  };
+  renderPage();
+  toast(`已搜索，共 ${filteredFundTxns().length} 条`);
+}
+
+function filteredFundTxns() {
+  const f = state.fundListFilter;
+  return FUND_TXNS.filter(r => {
+    if (f.listingId && String(r.listingId).toLowerCase() !== f.listingId.toLowerCase()) return false;
+    if (f.userId && String(r.userId).toLowerCase() !== f.userId.toLowerCase()) return false;
+    if (f.txType && r.type !== f.txType) return false;
+    return true;
+  });
+}
+
+function renderFundList() {
+  setTitle('资金列表', '资金相关');
+  const f = state.fundListFilter;
+  const list = filteredFundTxns();
+  const rows = list.length ? list.map(r => `
+    <tr>
+      <td>${r.userId}</td>
+      <td>
+        <span class="id-with-actions">
+          <span>${r.listingId}</span>
+          <button type="button" class="copy-btn" onclick="copyText('${r.listingId}')">复制</button>
+        </span>
+      </td>
+      <td>${r.type}</td>
+      <td>${r.status === '成功' ? '<span class="tag ok">成功</span>' : '<span class="tag bad">失败</span>'}</td>
+      <td class="num">${fmtMoney(r.amount)}</td>
+      <td class="num">${r.at}</td>
+      <td class="left">${r.remark || '—'}</td>
+      <td><button class="btn" type="button" style="height:28px;padding:0 10px" onclick="toast('详情（原型）')">详情</button></td>
+    </tr>`).join('') : '<tr><td colspan="8" class="empty">暂无数据</td></tr>';
+
+  return `
+    <div class="breadcrumb">资金相关 <span>/</span> 资金列表</div>
+    <div class="toolbar">
+      <input id="fl-userid" placeholder="User ID" value="${(f.userId || '').replace(/"/g, '&quot;')}" style="min-width:140px" />
+      <input id="fl-listing" placeholder="Listing ID" value="${(f.listingId || '').replace(/"/g, '&quot;')}" style="min-width:160px" />
+      <select id="fl-type">
+        <option value="">交易类型</option>
+        ${['满标', '提现', '终审', '满标回滚', '终审回滚'].map(t =>
+          `<option value="${t}" ${f.txType === t ? 'selected' : ''}>${t}</option>`).join('')}
+      </select>
+      <input id="fl-from" type="date" value="${f.dateFrom || ''}" />
+      <span style="color:var(--text-muted)">至</span>
+      <input id="fl-to" type="date" value="${f.dateTo || ''}" />
+      <button class="btn primary" type="button" onclick="runFundListSearch()">搜索</button>
+    </div>
+    <div class="card table-wrap">
+      <table class="list" style="min-width:1080px">
+        <thead>
+          <tr>
+            <th>User ID</th>
+            <th>Listing ID</th>
+            <th>交易类型</th>
+            <th>交易状态</th>
+            <th>金额</th>
+            <th>交易时间</th>
+            <th>备注</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
 function renderSetPerm() {
   setTitle('功能权限管理', '设置 · 复用 JH');
   return `
@@ -3519,7 +3698,7 @@ function renderPage() {
     'fund-balance': () => renderFundPlaceholder('fund-balance'),
     'fund-recon-detail': () => renderFundPlaceholder('fund-recon-detail'),
     'fund-recon-diff': () => renderFundPlaceholder('fund-recon-diff'),
-    'fund-list': () => renderFundPlaceholder('fund-list'),
+    'fund-list': renderFundList,
     'fund-disburse-cfg': () => renderFundPlaceholder('fund-disburse-cfg'),
     'fund-repay-cfg': () => renderFundPlaceholder('fund-repay-cfg'),
     'fund-refund': () => renderFundPlaceholder('fund-refund'),
