@@ -1285,12 +1285,10 @@ function renderUserDetail() {
       <div class="section-bd">
         <div class="kv-grid three">
           <div class="kv"><dt>结果</dt><dd><span class="tag ok">${lv.status || '—'}</span></dd></div>
-          <div class="kv"><dt>方式</dt><dd>${lv.method || '—'}</dd></div>
           <div class="kv"><dt>完成时间</dt><dd>${lv.at || '—'}</dd></div>
           <div class="kv"><dt>人脸1:1 相似度（腾讯）</dt><dd>${fmtFaceScore(lv.face1to1?.tencent)}</dd></div>
           <div class="kv"><dt>人脸1:1 相似度（自研）</dt><dd>${fmtFaceScore(lv.face1to1?.self)}</dd></div>
         </div>
-        <div class="hint" style="margin-top:8px">1:1 腾讯与自研同时调用，均回显落库分；未达阈值或未调用为 —（1:1 ≥ 70%、1:N ≥ 75%，阈值可配）</div>
         <div class="img-row" style="margin-top:12px">
           ${lv.hasPhoto !== false ? `
             <div class="img-thumb" onclick="toast('预览${photoLabel}')">
