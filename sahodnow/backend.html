@@ -1370,12 +1370,7 @@ function renderUserListingsSection(u) {
       <td><button type="button" class="listing-expand" onclick="toggleListingRow(this)" title="展开">›</button></td>
       <td>${i + 1}</td>
       <td>${r.type}</td>
-      <td>
-        <span class="id-with-actions">
-          <button class="link" type="button" title="跳转资金列表并按 Listing ID 查询" onclick="jumpFundListByListing('${r.listingId}')">${r.listingId}</button>
-          <button type="button" class="copy-btn" title="复制 Listing ID" onclick="event.stopPropagation();copyText('${r.listingId}')">复制</button>
-        </span>
-      </td>
+      <td><button class="link" type="button" title="跳转资金列表并按 Listing ID 查询" onclick="jumpFundListByListing('${r.listingId}')">${r.listingId}</button></td>
       <td>${r.lender || ''}</td>
       <td class="num">${r.publishedAt}</td>
       <td class="num">${fmtMoney(r.amount)}</td>
@@ -3592,12 +3587,7 @@ function renderFundList() {
   const rows = list.length ? list.map(r => `
     <tr>
       <td>${r.userId}</td>
-      <td>
-        <span class="id-with-actions">
-          <span>${r.listingId}</span>
-          <button type="button" class="copy-btn" onclick="copyText('${r.listingId}')">复制</button>
-        </span>
-      </td>
+      <td>${r.listingId}</td>
       <td>${r.type}</td>
       <td>${r.status === '成功' ? '<span class="tag ok">成功</span>' : '<span class="tag bad">失败</span>'}</td>
       <td class="num">${fmtMoney(r.amount)}</td>
